@@ -25,6 +25,7 @@ function main() {
     configure_user
     configure_bootloader
     configure_ntp
+    configure_ssh
     configure_wakeup
     packages
     configure_audio
@@ -350,6 +351,30 @@ function configure_ntp() {
     arch-chroot /mnt timedatectl set-timezone Europe/Madrid
     arch-chroot /mnt timedatectl set-ntp true
     arch-chroot /mnt hwclock --systohc
+}
+
+function configure_ssh() {
+    echo "==> Configure SSH"
+    cat > /mnt/etc/ssh/sshd_config.d/10-hardening.conf << EOF
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+AllowUsers ${USERNAME}
+MaxAuthTries 3
+LoginGraceTime 20
+X11Forwarding no
+AuthorizedKeysCommand none
+EOF
+
+    # Authorized keys from GitHub, so SSH works after the first boot:
+    mkdir -p /mnt/home/${USERNAME}/.ssh
+    curl -fsSL https://github.com/nicola-strappazzon.keys > /mnt/home/${USERNAME}/.ssh/authorized_keys
+    chmod 700 /mnt/home/${USERNAME}/.ssh
+    chmod 600 /mnt/home/${USERNAME}/.ssh/authorized_keys
+    arch-chroot /mnt chown -R ${USERNAME}:users /home/${USERNAME}/.ssh
 }
 
 function configure_wakeup() {
