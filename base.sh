@@ -237,7 +237,6 @@ function configure_locale() {
     echo "en_US.UTF-8 UTF-8" > /mnt/etc/locale.gen
     echo "LANG=en_US.UTF-8" > /mnt/etc/locale.conf
     echo "LANGUAGE=en_US" >> /mnt/etc/locale.conf
-    echo "LC_ALL=C" >> /mnt/etc/locale.conf
     arch-chroot /mnt locale-gen &> /dev/null
 }
 
