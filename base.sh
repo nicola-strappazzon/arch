@@ -422,6 +422,7 @@ function packages() {
         neofetch
         net-tools
         nmap
+        mise
         pamixer
         pavucontrol
         pipewire
