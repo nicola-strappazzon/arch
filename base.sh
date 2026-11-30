@@ -242,9 +242,9 @@ function configure_locale() {
 
 function configure_environment() {
     cat > /mnt/etc/environment << 'EOF'
-EDITOR=vim
+EDITOR=helix
 TERM=xterm
-TERMINAL=xterm
+COLORTERM=truecolor
 EOF
 }
 
