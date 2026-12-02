@@ -214,6 +214,8 @@ function install_base() {
         limine \
         man-db \
         networkmanager \
+        networkmanager-openvpn \
+        openvpn \
         openssh \
         vim \
     &> /dev/null
