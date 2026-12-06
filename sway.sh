@@ -636,6 +636,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 1
         spacing: 4
 
         Text {
@@ -677,6 +678,7 @@ Item {
 
       Text {
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: 1
         text: Qt.formatDateTime(clock.date, "HH:mm")
         color: "#bbe1fa"
         font.family: "JetBrainsMono Nerd Font"
@@ -693,6 +695,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 3
         spacing: 16
 
         Text {
