@@ -59,7 +59,7 @@ alias x="yazi"
 alias f="fzf -i --print0 | xclip -selection clipboard"
 alias g="grep --color"
 alias h="history"
-alias e="helix"
+alias e="hx"
 alias ll="lsd -laS --color=auto"
 alias l="lsd -lahS --color=auto"
 alias md="glow --line-numbers --pager"
@@ -85,8 +85,8 @@ EOF
     cat > "$HOME"/.bashrc.d/env/general.sh << 'EOF'
 export BROWSER=chromium
 export CLICOLOR=1
-export EDITOR=helix
-export SUDO_EDITOR=$(which helix)
+export EDITOR=hx
+export SUDO_EDITOR=$(which hx)
 export GOPATH=$HOME/go
 export LS_COLORS="di=1:fi=0:ln=31:pi=5:so=5:bd=5:cd=5:or=31"
 export PATH=$PATH:$(go env GOPATH)/bin

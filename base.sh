@@ -31,6 +31,7 @@ function main() {
     configure_ntp
     configure_ssh
     packages
+    install_mise_tools
     configure_audio
     services
     finish
@@ -259,7 +260,7 @@ function configure_locale() {
 
 function configure_environment() {
     cat > /mnt/etc/environment << 'EOF'
-EDITOR=helix
+EDITOR=hx
 TERM=xterm
 COLORTERM=truecolor
 EOF
@@ -532,8 +533,10 @@ function packages() {
         alsa-ucm-conf
         alsa-utils
         bash-completion
-        bat
         bind
+        bluetui
+        bluez
+        bluez-utils
         btop
         ca-certificates
         curl
@@ -541,10 +544,7 @@ function packages() {
         fastfetch
         fzf
         git
-        go
-        helix
         htop
-        jq
         less
         libusb
         links
@@ -592,8 +592,38 @@ function configure_audio() {
         &> /dev/null
 }
 
+function install_mise_tools() {
+    echo "==> Install mise tools."
+
+    local tools=(
+        aws-cli
+        bat
+        cliamp
+        glow
+        go
+        helix
+        helm
+        jq
+        kubectl
+        mongosh
+        mysql-client
+        postgres
+    )
+
+    cat > /mnt/etc/profile.d/00-mise.sh << 'EOF'
+if command -v mise > /dev/null; then
+  eval "$(mise activate bash --shims)"
+fi
+EOF
+
+    if ! arch-chroot /mnt runuser -l "$USERNAME" -c "mise use -g --yes ${tools[*]}" &> /dev/null; then
+        echo "ERROR: Failed to install mise tools."
+    fi
+}
+
 function services() {
     echo "==> Enable services."
+    arch-chroot /mnt systemctl enable bluetooth &> /dev/null
     arch-chroot /mnt systemctl enable NetworkManager &> /dev/null
     arch-chroot /mnt systemctl enable sshd &> /dev/null
     arch-chroot /mnt systemctl enable systemd-timesyncd &> /dev/null
