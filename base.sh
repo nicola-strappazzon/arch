@@ -392,9 +392,8 @@ run_hook() {
     fi
 
     echo ""
-    echo "==> This disk is encrypted."
     while true; do
-        printf "%s" "--> Enter passphrase to unlock: "
+        printf "%s" "Enter passphrase to unlock: "
         IFS= read -r -s pass
         echo ""
 
@@ -402,7 +401,7 @@ run_hook() {
             break
         fi
 
-        echo "--> Wrong passphrase, try again."
+        echo "Wrong passphrase, try again."
         sleep 2
     done
 
@@ -414,7 +413,7 @@ run_hook() {
         if [ ! -b "/dev/mapper/${swapname}" ]; then
             if ! swapresolved=$(resolve_device "${swapdev}" "$(getarg rootdelay)") ||
                ! printf "%s" "${pass}" | cryptsetup open --type luks --key-file - "${swapresolved}" "${swapname}" 2>/dev/null; then
-                echo "--> Could not unlock the swap, a hibernated session cannot be restored."
+                echo "Could not unlock the swap, a hibernated session cannot be restored."
             fi
         fi
     fi
