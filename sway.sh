@@ -637,7 +637,7 @@ Item {
       required property var modelData
       screen: modelData
       anchors { top: true; left: true; right: true }
-      implicitHeight: 34
+      implicitHeight: 32
       color: "#1b262c"
 
       Row {
@@ -1177,7 +1177,7 @@ PanelWindow {
 
   visible: opened && status.length > 0
   anchors { top: true; right: true }
-  margins { top: 39; right: 5 }
+  margins { top: 37; right: 5 }
   implicitWidth: label.implicitWidth + 36
   implicitHeight: label.implicitHeight + 24
   color: "transparent"
@@ -1254,7 +1254,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; right: true }
-  margins { top: 39; right: 5 }
+  margins { top: 37; right: 5 }
   implicitWidth: 400
   implicitHeight: 228
   color: "transparent"
