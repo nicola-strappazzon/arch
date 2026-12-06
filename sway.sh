@@ -7,7 +7,6 @@ function main() {
   configure_gtk
   configure_qt
   configure_quickshell
-  configure_waybar
   configure_terminal
   configure_applications
   configure_background
@@ -33,10 +32,8 @@ function install_packages() {
     sway                   `# Wayland compositor` \
     swaybg                 `# wallpaper utility` \
     swayidle               `# idle manager` \
-    swayimg                `# image viewer` \
     swaylock               `# screen locker` \
     touchegg               `# touchpad gestures` \
-    waybar                 `# status bar` \
     quickshell             `# Wayland desktop shell` \
     wl-clipboard           `# clipboard tools` \
     xdg-desktop-portal-wlr `# Wayland desktop portal` \
@@ -48,9 +45,7 @@ function install_packages() {
     nautilus-python        `# Nautilus Python extensions` \
     breeze                 `# dark theme for KDE/Qt applications` \
     imv                    `# image viewer` \
-    evince                 `# document viewer` \
     mpv-mpris              `# MPV media integration` \
-    impala                 `# Wi-Fi interface` \
     unicode-emoji          `# Unicode emoji catalogue` \
     libnotify              `# notification tools` \
   &> /dev/null
@@ -365,14 +360,6 @@ input "type:touchpad" {
 }
 EOF
 
-  cat > "$HOME"/.config/sway/scripts/waybar.sh << 'EOF'
-#!/bin/bash
-
-pkill -x waybar
-waybar
-EOF
-
-  chmod +x "$HOME"/.config/sway/scripts/waybar.sh
   cat > "$HOME"/.config/sway/scripts/mic-mute.sh << 'EOF'
 #!/bin/bash
 
@@ -477,8 +464,6 @@ function configure_applications() {
     imv-dir.desktop
     links.desktop
     lstopo.desktop
-    org.gnome.Evince.desktop
-    org.gnome.Evince-previewer.desktop
     nautilus-autorun-software.desktop
     org.gnupg.pinentry-qt.desktop
     org.pulseaudio.pavucontrol.desktop
@@ -486,7 +471,6 @@ function configure_applications() {
     org.pwmt.zathura-pdf-mupdf.desktop
     qv4l2.desktop
     qvidcap.desktop
-    swayimg.desktop
     user-dirs-update-gtk.desktop
     xdg-desktop-portal-gtk.desktop
     xgps.desktop
@@ -1818,293 +1802,6 @@ exec quickshell
 EOF
 
   chmod +x "$HOME"/.config/sway/scripts/quickshell.sh
-}
-
-function configure_waybar() {
-  echo "==> Configure waybar."
-
-  mkdir -p "$HOME"/.config/waybar/
-  cat > "$HOME"/.config/waybar/config << 'EOF'
-{
-  "layer": "top",
-  "position": "top",
-
-  "modules-left": ["custom/launcher", "sway/workspaces"],
-  "modules-center": ["clock"],
-  "modules-right": ["pulseaudio", "pulseaudio#microphone", "network", "battery", "custom/power"],
-
-  "custom/launcher": {
-    "format": "󰣇",
-    "tooltip": false,
-    "on-click": "qs ipc call launcher toggle"
-  },
-
-  "sway/workspaces": {
-    "all-outputs": true,
-    "format": "{icon}",
-    "on-click": "activate",
-  "persistent-workspaces": {
-    "1": "●",
-    "2": "●",
-    "3": "●",
-    "4": "●",
-    "5": "●",
-    "6": "●",
-    "7": "●",
-    "8": "●",
-    "9": "●"
-  },
-  "format-icons": {
-    "1": "●",
-    "2": "●",
-    "3": "●",
-    "4": "●",
-    "5": "●",
-    "6": "●",
-    "7": "●",
-    "8": "●",
-    "9": "●"
-  },
-      "sort-by-number": true
-  },
-
-  "clock": {
-    "format": "{:%H:%M}",
-    "rotate": 0,
-    "format-alt": "{  %d·%m·%y}",
-    "tooltip-format": "<span>{calendar}</span>",
-    "calendar": {
-      "mode": "month",
-      "format": {
-        "months": "<span color='#ff6699'><b>{}</b></span>",
-        "days": "<span color='#cdd6f4'><b>{}</b></span>",
-        "weekdays": "<span color='#7CD37C'><b>{}</b></span>",
-        "today": "<span color='#ffcc66'><b>{}</b></span>"
-      }
-    }
-  },
-
-  "cpu": {
-    "interval": 1,
-    "format": "{icon}",
-    "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
-  },
-
-  "memory": {
-    "interval": 30,
-    "format": "",
-    "tooltip-format": "{used:0.1f}G/{total:0.1f}G"
-  },
-
-  "disk": {
-    "interval": 30,
-    "format": "/",
-    "tooltip-format": "{used}/{total}",
-    "unit": "GB"
-  },
-
-  "pulseaudio": {
-    "format": "  {volume}%",
-    "format-muted": "  {volume}%",
-    "tooltip-format": "Output: {volume}%"
-  },
-
-  "pulseaudio#microphone": {
-    "format": "{format_source}",
-    "format-source": "",
-    "format-source-muted": "",
-    "tooltip-format": "Input: {source_volume}%",
-    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
-    "target": "source"
-  },
-
-  "network": {
-    "format-wifi": " ",
-    "format-ethernet": "󰈀",
-    "format-disconnected": "⚠",
-    "tooltip": true,
-    "rotate": 0,
-    "format-ethernet": " ",
-    "tooltip-format": "Network: <big><b>{essid}</b></big>\nSignal strength: <b>{signaldBm}dBm ({signalStrength}%)</b>\nFrequency: <b>{frequency}GHz</b>\nInterface: <b>{ifname}</b>\nIP: <b>{ipaddr}</b>",
-    "format-linked": " {ifname} (No IP)",
-    "format-disconnected": "󰖪 ",
-    "tooltip-format-disconnected": "Disconnected",
-    "format-alt": "<span foreground='#99ffdd'> {bandwidthDownBytes}</span> <span foreground='#ffcc66'> {bandwidthUpBytes}</span>",
-    "interval": 2
-  },
-
-  "battery": {
-    "format": "{icon}",
-    "format-icons": {
-        "default": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
-        "charging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"]
-    },
-    "tooltip-format": "{capacity}% (Charging)",
-    "tooltip-format-discharging": "{capacity}% ({time})",
-    "states": {
-      "warning": 30,
-      "critical": 15
-    }
-  },
-
-  "custom/power": {
-    "format": "⏻",
-    "tooltip": false,
-    "menu": "on-click",
-    "menu-file": "~/.config/waybar/power-menu.xml",
-    "menu-actions": {
-      "reboot": "systemctl reboot",
-      "shutdown": "systemctl poweroff",
-      "logout": "swaymsg exit"
-    }
-  }
-}
-EOF
-
-  cat > "$HOME"/.config/waybar/power-menu.xml << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<interface>
-  <object class="GtkMenu" id="menu">
-    <child>
-      <object class="GtkMenuItem" id="reboot">
-        <property name="label">Reboot</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkMenuItem" id="shutdown">
-        <property name="label">Shutdown</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkMenuItem" id="logout">
-        <property name="label">Logout</property>
-      </object>
-    </child>
-  </object>
-</interface>
-EOF
-
-  cat > "$HOME"/.config/waybar/style.css << 'EOF'
-* {
-  font-family: "JetBrainsMono Nerd Font";
-  border: none;
-  border-radius: 0;
-  font-size: 16px;
-  min-height: 0;
-}
-
-window#waybar {
-  background: rgba(27, 38, 44, 1);
-  color: rgb(187, 225, 250);
-}
-
-#workspaces button {
-  padding: 0 6px;
-  color: #6c7086;
-  font-size: 10px;
-}
-
-#workspaces button,
-#workspaces button:hover,
-#workspaces button:focus,
-#workspaces button:active,
-#workspaces button.focused,
-#workspaces button.focused:hover {
-  border: none;
-  box-shadow: 0 0 transparent;
-  background: transparent;
-  font-weight: normal;
-}
-
-#workspaces button.focused {
-  color: #89b4fa;
-}
-
-#workspaces button:not(.focused):hover {
-  color: #cdd6f4;
-}
-
-#custom-launcher {
-  padding: 0 12px;
-  color: #89b4fa;
-}
-
-#custom-launcher:hover {
-  color: #cdd6f4;
-}
-
-#custom-power {
-  color: #D53E0F;
-}
-
-menu {
-  color: #bbe1fa;
-  background: #1B262C;
-  background-clip: padding-box;
-  border-style: solid;
-  border-width: 16px 0 0 0;
-  border-color: transparent;
-  box-shadow: inset 0 0 0 2px #89b4fa;
-  border-radius: 8px;
-  padding: 4px;
-}
-
-menuitem:first-child {
-  margin-top: 16px;
-}
-
-window.popup decoration {
-  box-shadow: none;
-  border: none;
-}
-
-menuitem {
-  color: #bbe1fa;
-  background: transparent;
-  border-radius: 0;
-  padding: 6px 12px;
-}
-
-menuitem:hover,
-menuitem:focus {
-  color: #bbe1fa;
-  background: #073642;
-}
-
-#battery {
-  color: rgb(187, 225, 250);
-}
-
-#battery.warning {
-  color: #f9e2af;
-}
-
-#battery.critical {
-  color: #D53E0F;
-}
-
-#cpu,
-#memory,
-#disk,
-#clock,
-#battery,
-#network,
-#pulseaudio,
-#custom-power {
-    padding: 0 8px;
-}
-
-tooltip {
-  background-clip: padding-box;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 0 5px 0 0;
-}
-
-tooltip label {
-  margin-right: 5px;
-}
-EOF
 }
 
 function configure_notification() {

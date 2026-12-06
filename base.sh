@@ -215,7 +215,6 @@ function install_base() {
         base-devel \
         btrfs-progs \
         efibootmgr \
-        iwd \
         linux \
         linux-firmware \
         linux-headers \
@@ -225,7 +224,6 @@ function install_base() {
         networkmanager-openvpn \
         openvpn \
         openssh \
-        vim \
     &> /dev/null
 }
 
@@ -571,7 +569,6 @@ function packages() {
         wget
         wireguard-tools
         wireplumber
-        wl-clipboard
         xclip
     )
 

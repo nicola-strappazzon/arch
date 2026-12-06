@@ -18,7 +18,6 @@ function install_packages() {
         texlive-bibtexextra \
         texlive-humanities \
         texlive-langspanish \
-        texlive-latexextra \
         texlive-mathscience \
         texlive-pictures \
         texlive-publishers \
