@@ -348,8 +348,7 @@ EOF
 
 function configure_ntp() {
     echo "==> Configure time zone and NTP."
-    arch-chroot /mnt timedatectl set-timezone Europe/Madrid
-    arch-chroot /mnt timedatectl set-ntp true
+    arch-chroot /mnt ln -sf /usr/share/zoneinfo/Europe/Madrid /etc/localtime
     arch-chroot /mnt hwclock --systohc
 }
 
@@ -427,15 +426,15 @@ function packages() {
         yazi
     )
 
-    for PACKAGE in "${PACKAGES[@]}"; do
-        arch-chroot /mnt pacman --sync --noconfirm --needed "${PACKAGE}" &> /dev/null
-    done
+    if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${PACKAGES[@]}" > /dev/null; then
+        echo "ERROR: Failed to install additional packages."
+        exit 1
+    fi
 }
 
 function configure_audio() {
     echo "==> Configure audio."
 
-    arch-chroot /mnt mkinitcpio -P &> /dev/null
     arch-chroot /mnt systemctl --global enable \
         pipewire.socket \
         pipewire-pulse.socket \
