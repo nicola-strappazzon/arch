@@ -452,6 +452,15 @@ clipboard-paste=Control+v Control+Shift+v XF86Paste
 EOF
 }
 
+function rename_application() {
+  local source="/usr/share/applications/$1"
+  local target="$HOME/.local/share/applications/$1"
+
+  [ -f "$source" ] || return 0
+  sed "/^\[Desktop Entry\]$/,/^\[Desktop Action/{ s/^Name=.*/Name=$2/; /^Name\[/d; }" \
+    "$source" > "$target"
+}
+
 function configure_applications() {
   echo "==> Configure application entries."
 
@@ -492,6 +501,9 @@ function configure_applications() {
     sed '/^NoDisplay=/d; /^\[Desktop Entry\]$/a NoDisplay=true' \
       "$source_dir/$application" > "$target_dir/$application"
   done
+
+  rename_application chromium.desktop "Web Browser"
+  rename_application mpv.desktop "Video Player"
 
   rm -f "$target_dir/mimeinfo.cache"
 
@@ -829,6 +841,7 @@ PanelWindow {
     var matches = []
     for (var i = 0; i < values.length; ++i) {
       var entry = values[i]
+      if (entry.runInTerminal) continue
       var name = String(entry.name || entry.id || "")
       if (!query || name.toLowerCase().indexOf(query) >= 0)
         matches.push({ "name": name, "id": String(entry.id || "") })
