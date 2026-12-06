@@ -52,7 +52,6 @@ function install_packages() {
     mpv-mpris              `# MPV media integration` \
     impala                 `# Wi-Fi interface` \
     unicode-emoji          `# Unicode emoji catalogue` \
-    jq                     `# parse Sway state for Quickshell` \
     libnotify              `# notification tools` \
   &> /dev/null
 }

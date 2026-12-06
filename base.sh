@@ -541,16 +541,16 @@ function packages() {
         curl
         dosfstools
         fastfetch
-        fzf
         git
         htop
+        jq
         less
         libusb
         links
         lsd
+        mise
         net-tools
         nmap
-        mise
         pamixer
         pavucontrol
         pipewire
@@ -569,6 +569,7 @@ function packages() {
         usbutils
         vim
         wget
+        wireguard-tools
         wireplumber
         wl-clipboard
         xclip

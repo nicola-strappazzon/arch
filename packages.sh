@@ -43,17 +43,20 @@ function install_mise() {
         cliamp \
         codex \
         fd \
+        fzf \
+        gh \
         glow \
         go \
         helix \
         helm \
         herdr \
-        jq \
         kubectl \
-        lsd \
+        lazydocker \
         mongosh \
         mysql-client \
         postgres \
+        task \
+        terraform \
         yazi \
     &> /dev/null
 
