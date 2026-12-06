@@ -3,7 +3,7 @@
 
 function main() {
     install_packages
-    install_mise_tools
+    install_mise
     install_yay
     install_docker
     install_electronics
@@ -14,11 +14,28 @@ function install_packages() {
     echo "--> Install aditional packages."
     sudo pacman -S --noconfirm --needed \
         percona-toolkit \
+        texmaker \
+        texlive-latexextra \
+        texlive-fontsextra \
+        texlive-bibtexextra \
+        texlive-humanities \
+        texlive-langspanish \
+        texlive-latexextra \
+        texlive-mathscience \
+        texlive-pictures \
+        texlive-publishers \
+        avr-binutils \
+        avr-gcc \
+        avr-gdb \
+        avr-libc \
+        avrdude \
+        dfu-programmer \
+        minicom \
     &> /dev/null
 }
 
-function install_mise_tools() {
-    echo "--> Install mise tools."
+function install_mise() {
+    echo "--> Install mise."
     mise use -g \
         aws-cli \
         aws-sso \
@@ -45,7 +62,7 @@ function install_mise_tools() {
 }
 
 function install_yay() {
-    echo "--> Install yay tool."
+    echo "--> Install yay."
     if ! type "git" > /dev/null; then
         echo "Could not find: git"
         exit 1
@@ -71,6 +88,10 @@ function install_yay() {
         cd yay-bin || return
         makepkg -sif --noconfirm &> /dev/null
     fi
+
+    yay -Sy --noconfirm --needed \
+        tio \
+    &> /dev/null
 }
 
 function install_docker() {
@@ -83,39 +104,6 @@ function install_docker() {
 
     sudo usermod -aG docker "$USER" &> /dev/null
     sudo systemctl enable --now docker.socket &> /dev/null
-}
-
-function install_electronics() {
-    echo "--> Install packages for electronics."
-    sudo pacman -S --noconfirm --needed \
-        avr-binutils \
-        avr-gcc \
-        avr-gdb \
-        avr-libc \
-        avrdude \
-        dfu-programmer \
-        minicom \
-    &> /dev/null
-
-    yay -Sy --noconfirm --needed \
-        tio \
-    &> /dev/null
-}
-
-function install_latex() {
-    echo "--> Install packages for latex."
-    sudo pacman -S --noconfirm --needed \
-      texmaker \
-      texlive-latexextra \
-      texlive-fontsextra \
-      texlive-bibtexextra \
-      texlive-humanities \
-      texlive-langspanish \
-      texlive-latexextra \
-      texlive-mathscience \
-      texlive-pictures \
-      texlive-publishers \
-    &> /dev/null
 }
 
 main "$@"
