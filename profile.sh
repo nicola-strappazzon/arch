@@ -10,7 +10,6 @@ function main() {
     configure_helix
     configure_profile
     configure_tmux
-    configure_udev
     configure_vim
     finish
 }
@@ -67,6 +66,7 @@ alias o="dolphin . &> /dev/null &"
 alias r="source ~/.bashrc"
 alias t="btop"
 alias copy='xclip -sel clip'
+alias cal='cal -3'
 EOF
 
     cat > "$HOME"/.bashrc.d/alias/git.sh << 'EOF'
@@ -84,6 +84,7 @@ EOF
 
     cat > "$HOME"/.bashrc.d/env/general.sh << 'EOF'
 export BROWSER=chromium
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
 export CLICOLOR=1
 export EDITOR=hx
 export SUDO_EDITOR=$(which hx)
@@ -696,21 +697,6 @@ set -g mouse on
 
 set-option -g default-terminal screen-256color
 EOF
-}
-
-function configure_udev() {
-    echo "--> Configure udev rules."
-
-    cat << EOF | sudo tee /etc/udev/rules.d/50-embedded_devices.rules &> /dev/null
-SUBSYSTEMS=="usb", ATTRS{product}== "Arduino Uno", GROUP="users", MODE="0666"
-SUBSYSTEMS=="usb", ATTRS{product}== "FT232R USB UART", GROUP="users", MODE="0666"
-SUBSYSTEMS=="usb", ATTRS{product}== "USBtiny", GROUP="users", MODE="0666"
-SUBSYSTEMS=="usb", ATTRS{product}== "USBtinyISP", GROUP="users", MODE="0666"
-SUBSYSTEMS=="usb", ATTRS{product}== "QinHeng Electronics CH340 serial converter", GROUP="users", MODE="0666"
-EOF
-
-    sudo udevadm control --reload
-    sudo udevadm trigger
 }
 
 function finish() {

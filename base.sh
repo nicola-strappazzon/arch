@@ -28,6 +28,7 @@ function main() {
     configure_encrypt_hook
     configure_bootloader
     configure_sysctl
+    configure_udev
     configure_ntp
     configure_ssh
     packages
@@ -487,6 +488,18 @@ net.ipv4.conf.all.accept_source_route = 0
 net.ipv6.conf.all.accept_redirects = 0
 net.ipv6.conf.default.accept_redirects = 0
 net.ipv6.conf.all.accept_source_route = 0
+EOF
+}
+
+function configure_udev() {
+    echo "==> Configure udev rules."
+
+    cat > /mnt/etc/udev/rules.d/50-embedded_devices.rules << 'EOF'
+SUBSYSTEMS=="usb", ATTRS{product}== "Arduino Uno", GROUP="users", MODE="0666"
+SUBSYSTEMS=="usb", ATTRS{product}== "FT232R USB UART", GROUP="users", MODE="0666"
+SUBSYSTEMS=="usb", ATTRS{product}== "USBtiny", GROUP="users", MODE="0666"
+SUBSYSTEMS=="usb", ATTRS{product}== "USBtinyISP", GROUP="users", MODE="0666"
+SUBSYSTEMS=="usb", ATTRS{product}== "QinHeng Electronics CH340 serial converter", GROUP="users", MODE="0666"
 EOF
 }
 
