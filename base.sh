@@ -32,6 +32,7 @@ function main() {
     configure_ssh
     packages
     install_mise_tools
+    install_docker
     configure_audio
     services
     finish
@@ -590,6 +591,18 @@ function configure_audio() {
         pipewire-pulse.socket \
         wireplumber.service \
         &> /dev/null
+}
+
+function install_docker() {
+    echo "==> Install docker."
+
+    if ! arch-chroot /mnt pacman --sync --noconfirm --needed docker docker-buildx docker-compose &> /dev/null; then
+        echo "ERROR: Failed to install docker."
+        return
+    fi
+
+    arch-chroot /mnt usermod --append --groups docker "$USERNAME"
+    arch-chroot /mnt systemctl enable docker.socket &> /dev/null
 }
 
 function install_mise_tools() {
