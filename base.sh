@@ -31,8 +31,6 @@ function main() {
     configure_ntp
     configure_ssh
     packages
-    install_mise_tools
-    install_docker
     configure_audio
     services
     finish
@@ -529,8 +527,9 @@ EOF
 }
 
 function packages() {
-    echo "==> Install aditional packages."
-    PACKAGES=(
+    echo "==> Install packages."
+
+    local packages=(
         alsa-ucm-conf
         alsa-utils
         bash-completion
@@ -541,6 +540,9 @@ function packages() {
         btop
         ca-certificates
         curl
+        docker
+        docker-buildx
+        docker-compose
         dosfstools
         fastfetch
         fzf
@@ -577,37 +579,6 @@ function packages() {
         yazi
     )
 
-    if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${PACKAGES[@]}" &> /dev/null; then
-        echo "ERROR: Failed to install additional packages."
-        exit 1
-    fi
-}
-
-function configure_audio() {
-    echo "==> Configure audio."
-
-    arch-chroot /mnt systemctl --global enable \
-        pipewire.socket \
-        pipewire-pulse.socket \
-        wireplumber.service \
-        &> /dev/null
-}
-
-function install_docker() {
-    echo "==> Install docker."
-
-    if ! arch-chroot /mnt pacman --sync --noconfirm --needed docker docker-buildx docker-compose &> /dev/null; then
-        echo "ERROR: Failed to install docker."
-        return
-    fi
-
-    arch-chroot /mnt usermod --append --groups docker "$USERNAME"
-    arch-chroot /mnt systemctl enable docker.socket &> /dev/null
-}
-
-function install_mise_tools() {
-    echo "==> Install mise tools."
-
     local tools=(
         aws-cli
         bat
@@ -623,6 +594,14 @@ function install_mise_tools() {
         postgres
     )
 
+    if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${packages[@]}" &> /dev/null; then
+        echo "ERROR: Failed to install packages."
+        exit 1
+    fi
+
+    arch-chroot /mnt usermod --append --groups docker "$USERNAME"
+    arch-chroot /mnt systemctl enable docker.socket &> /dev/null
+
     cat > /mnt/etc/profile.d/00-mise.sh << 'EOF'
 if command -v mise > /dev/null; then
   eval "$(mise activate bash --shims)"
@@ -632,6 +611,16 @@ EOF
     if ! arch-chroot /mnt runuser -l "$USERNAME" -c "mise use -g --yes ${tools[*]}" &> /dev/null; then
         echo "ERROR: Failed to install mise tools."
     fi
+}
+
+function configure_audio() {
+    echo "==> Configure audio."
+
+    arch-chroot /mnt systemctl --global enable \
+        pipewire.socket \
+        pipewire-pulse.socket \
+        wireplumber.service \
+        &> /dev/null
 }
 
 function services() {
