@@ -527,11 +527,12 @@ function packages() {
         alsa-utils
         bash-completion
         bat
-        bind-tools
+        bind
         btop
         ca-certificates
         curl
         dosfstools
+        fastfetch
         fzf
         git
         go
@@ -542,7 +543,6 @@ function packages() {
         libusb
         links
         lsd
-        neofetch
         net-tools
         nmap
         mise
@@ -570,7 +570,7 @@ function packages() {
         yazi
     )
 
-    if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${PACKAGES[@]}" > /dev/null; then
+    if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${PACKAGES[@]}" &> /dev/null; then
         echo "ERROR: Failed to install additional packages."
         exit 1
     fi
