@@ -361,9 +361,7 @@ run_hook() {
     echo "==> This disk is encrypted."
     while true; do
         printf "%s" "--> Enter passphrase to unlock: "
-        stty -echo
-        IFS= read -r pass
-        stty echo
+        IFS= read -r -s pass
         echo ""
 
         if printf "%s" "${pass}" | cryptsetup open --type luks --key-file - "${resolved}" "${cryptname}" 2>/dev/null; then
