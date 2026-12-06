@@ -1697,6 +1697,7 @@ PanelWindow {
   readonly property var actions: [
     { "label": "Lock",       "icon": "󰌾", "command": ["swaylock", "-f", "-c", "000000"] },
     { "label": "Suspend",    "icon": "󰤄", "command": ["systemctl", "suspend"] },
+    { "label": "Hibernate",  "icon": "󰋊", "command": ["systemctl", "hibernate"] },
     { "label": "Log out",    "icon": "󰍃", "command": ["swaymsg", "exit"] },
     { "label": "Restart",    "icon": "󰜉", "command": ["systemctl", "reboot"] },
     { "label": "Shut down",  "icon": "󰐥", "command": ["systemctl", "poweroff"] }
@@ -1729,7 +1730,7 @@ PanelWindow {
   MouseArea { anchors.fill: parent; onClicked: root.opened = false }
 
   Rectangle {
-    width: 605
+    width: 723
     height: 128
     anchors.centerIn: parent
     color: "#1b262c"
