@@ -23,6 +23,7 @@ function main() {
     configure_profile
     configure_network
     configure_user
+    configure_encrypt_hook
     configure_bootloader
     configure_ntp
     configure_ssh
@@ -307,6 +308,66 @@ function configure_user() {
     chmod 0600 /mnt/root/.bashrc
     arch-chroot /mnt usermod --shell /bin/bash root
     printf "root:%s" "$PASSWORD_USER" | arch-chroot /mnt chpasswd --encrypted
+}
+
+function configure_encrypt_hook() {
+    echo "==> Customize the disk unlock prompt."
+
+    # mkinitcpio uses hooks in /etc/initcpio/hooks before /usr/lib/initcpio/hooks,
+    # so this replaces the runtime part of the stock "encrypt" hook and survives
+    # package updates. The install part (binaries and modules) stays the stock one.
+    mkdir -p /mnt/etc/initcpio/hooks
+    cat > /mnt/etc/initcpio/hooks/encrypt << 'EOF'
+#!/usr/bin/ash
+
+run_hook() {
+    local cryptdev cryptname resolved pass
+
+    modprobe -a -q dm-crypt >/dev/null 2>&1
+
+    # cryptdevice=UUID=<uuid>:<name>
+    cryptdev="${cryptdevice%%:*}"
+    cryptname="${cryptdevice#*:}"
+    cryptname="${cryptname%%:*}"
+
+    if [ -z "${cryptdevice}" ] || [ -z "${cryptname}" ]; then
+        err "Missing cryptdevice= on the kernel command line."
+        return 1
+    fi
+
+    if [ -b "/dev/mapper/${cryptname}" ]; then
+        return 0
+    fi
+
+    if ! resolved=$(resolve_device "${cryptdev}" "$(getarg rootdelay)"); then
+        err "Encrypted device ${cryptdev} not found."
+        return 1
+    fi
+
+    echo ""
+    echo "==> This disk is encrypted."
+    while true; do
+        printf "%s" "--> Enter passphrase to unlock: "
+        stty -echo
+        IFS= read -r pass
+        stty echo
+        echo ""
+
+        if printf "%s" "${pass}" | cryptsetup open --type luks --key-file - "${resolved}" "${cryptname}" 2>/dev/null; then
+            break
+        fi
+
+        echo "--> Wrong passphrase, try again."
+        sleep 2
+    done
+    unset pass
+
+    if [ ! -e "/dev/mapper/${cryptname}" ]; then
+        err "Passphrase accepted, but ${cryptname} could not be created."
+        return 1
+    fi
+}
+EOF
 }
 
 function configure_bootloader() {
