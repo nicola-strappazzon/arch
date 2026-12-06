@@ -130,6 +130,7 @@ function partitioning() {
     umount --quiet --recursive /mnt/boot/efi 2>/dev/null || true
     umount --quiet --recursive /mnt 2>/dev/null || true
     swapoff --all 2>/dev/null || true
+    cryptsetup close cryptswap 2>/dev/null || true
     cryptsetup close cryptroot 2>/dev/null || true
     udevadm settle
 
@@ -162,7 +163,6 @@ function partitioning() {
 
     # Format partitions:
     mkfs.fat -F32 -n UEFI "${UEFI}" &> /dev/null
-    mkswap -L SWAP "${SWAP}" &> /dev/null
 
     # Encrypt disk
     printf "%s" "${PASSWORD_VOLUMEN}" | cryptsetup luksFormat --type luks2 --batch-mode --key-file - "${ROOT}"
@@ -171,8 +171,13 @@ function partitioning() {
     mkfs.btrfs -L ROOT "/dev/mapper/cryptroot" &> /dev/null
     mount "/dev/mapper/cryptroot" /mnt
 
+    printf "%s" "${PASSWORD_VOLUMEN}" | cryptsetup luksFormat --type luks2 --batch-mode --key-file - "${SWAP}"
+    printf "%s" "${PASSWORD_VOLUMEN}" | cryptsetup open --key-file - "${SWAP}" cryptswap
+    udevadm settle
+    mkswap -L SWAP "/dev/mapper/cryptswap" &> /dev/null
+
     # Mount the swap:
-    swapon "${SWAP}"
+    swapon "/dev/mapper/cryptswap"
 
     # Create subvolumes:
     btrfs subvolume create /mnt/@          &> /dev/null
@@ -256,8 +261,6 @@ function configure_profile() {
     cat > /mnt/etc/skel/.bashrc << 'EOF'
 [[ $- != *i* ]] && return
 
-# Scripts in /etc/profile.d expect append_path, which /etc/profile defines
-# and then unsets, so define it again while sourcing them here:
 append_path () {
   case ":$PATH:" in
     *:"$1":*)
@@ -327,8 +330,6 @@ function configure_user() {
 function configure_getty() {
     echo "==> Customize the console login prompt."
 
-    # agetty cannot change its "<hostname> login:" prompt, so it skips it and
-    # runs this script, which asks for the user name and hands it to login:
     mkdir -p /mnt/usr/local/bin
     cat > /mnt/usr/local/bin/console-login << 'EOF'
 #!/bin/sh
@@ -339,13 +340,10 @@ while [ -z "${user}" ]; do
     IFS= read -r user || exit 1
 done
 
-# "--" stops login from reading the name as an option (such as "-f root"):
 exec /usr/bin/login -- "${user}"
 EOF
     chmod 755 /mnt/usr/local/bin/console-login
 
-    # Hide /etc/issue ("Arch Linux <kernel> (tty1)") on every virtual console
-    # and use the script above instead of the default prompt:
     mkdir -p /mnt/etc/systemd/system/getty@.service.d
     cat > /mnt/etc/systemd/system/getty@.service.d/override.conf << 'EOF'
 [Service]
@@ -357,19 +355,15 @@ EOF
 function configure_encrypt_hook() {
     echo "==> Customize the disk unlock prompt."
 
-    # mkinitcpio uses hooks in /etc/initcpio/hooks before /usr/lib/initcpio/hooks,
-    # so this replaces the runtime part of the stock "encrypt" hook and survives
-    # package updates. The install part (binaries and modules) stays the stock one.
     mkdir -p /mnt/etc/initcpio/hooks
     cat > /mnt/etc/initcpio/hooks/encrypt << 'EOF'
 #!/usr/bin/ash
 
 run_hook() {
-    local cryptdev cryptname resolved pass
+    local cryptdev cryptname resolved pass swapdev swapname swapresolved
 
     modprobe -a -q dm-crypt >/dev/null 2>&1
 
-    # cryptdevice=UUID=<uuid>:<name>
     cryptdev="${cryptdevice%%:*}"
     cryptname="${cryptdevice#*:}"
     cryptname="${cryptname%%:*}"
@@ -402,6 +396,19 @@ run_hook() {
         echo "--> Wrong passphrase, try again."
         sleep 2
     done
+
+    if [ -n "${cryptswap}" ]; then
+        swapdev="${cryptswap%%:*}"
+        swapname="${cryptswap#*:}"
+        swapname="${swapname%%:*}"
+
+        if [ ! -b "/dev/mapper/${swapname}" ]; then
+            if ! swapresolved=$(resolve_device "${swapdev}" "$(getarg rootdelay)") ||
+               ! printf "%s" "${pass}" | cryptsetup open --type luks --key-file - "${swapresolved}" "${swapname}" 2>/dev/null; then
+                echo "--> Could not unlock the swap, a hibernated session cannot be restored."
+            fi
+        fi
+    fi
     unset pass
 
     if [ ! -e "/dev/mapper/${cryptname}" ]; then
@@ -416,6 +423,7 @@ function configure_bootloader() {
     echo "==> Install and configure bootloader."
 
     ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
+    SWAP_UUID=$(blkid -s UUID -o value "$SWAP")
 
     if grep -q AuthenticAMD /proc/cpuinfo; then
         MICROCODE="amd-ucode.img"
@@ -440,11 +448,11 @@ default_entry: 1
     kernel_path: boot():/vmlinuz-linux
     module_path: boot():/${MICROCODE}
     module_path: boot():/initramfs-linux.img
-    cmdline: cryptdevice=UUID=${ROOT_UUID}:cryptroot root=/dev/mapper/cryptroot rootflags=subvol=@ rw quiet loglevel=3
+    cmdline: cryptdevice=UUID=${ROOT_UUID}:cryptroot cryptswap=UUID=${SWAP_UUID}:cryptswap resume=/dev/mapper/cryptswap root=/dev/mapper/cryptroot rootflags=subvol=@ rw quiet loglevel=3
 EOF
 
     sed -i 's/^MODULES=.*/MODULES=(btrfs)/' /mnt/etc/mkinitcpio.conf
-    sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt filesystems)/' /mnt/etc/mkinitcpio.conf
+    sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt resume filesystems)/' /mnt/etc/mkinitcpio.conf
 
     arch-chroot /mnt mkinitcpio -P &> /dev/null
 }

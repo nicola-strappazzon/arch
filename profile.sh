@@ -5,7 +5,6 @@
 function main() {
     sudo -v
 
-    configure_alacritty
     configure_git
     configure_gpg
     configure_helix
@@ -14,33 +13,6 @@ function main() {
     configure_udev
     configure_vim
     finish
-}
-
-function configure_alacritty() {
-    echo "--> Configure Alacritty."
-
-    mkdir -p "$HOME"/.config/alacritty/
-    cat > "$HOME"/.config/alacritty/alacritty.toml << 'EOF'
-[terminal]
-shell = { program = "/bin/bash", args = ["-l", "-c", "zellij"] }
-
-[bell]
-duration = 0
-
-[cursor.style]
-blinking = "Always"
-shape = "Underline"
-
-[selection]
-save_to_clipboard = true
-
-[mouse]
-bindings = [{mouse = "Right", action = "Paste"}]
-
-[window]
-opacity = 1.0
-startup_mode = "Maximized"
-EOF
 }
 
 function configure_profile() {

@@ -14,7 +14,6 @@ function main() {
 function install_packages() {
     echo "--> Install aditional packages."
     sudo pacman -S --noconfirm --needed \
-        alacritty \
         bat \
         fd \
         ffmpeg \

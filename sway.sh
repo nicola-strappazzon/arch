@@ -22,7 +22,6 @@ function main() {
 function install_packages() {
   echo "==> Install packages."
   sudo pacman -S --noconfirm --needed \
-    alacritty              `# terminal emulator` \
     foot                   `# terminal emulator` \
     brightnessctl          `# brightness control` \
     chromium               `# web browser` \
@@ -272,6 +271,10 @@ bindsym XF86AudioLowerVolume exec pamixer -d 5
 bindsym XF86AudioMute exec pamixer -t
 bindsym XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
 
+bindsym Shift+XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym Shift+XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%-
+bindsym Shift+XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SOURCE@ 5%+
+
 # multimedia
 bindsym XF86AudioPlay exec playerctl play-pause
 bindsym XF86AudioNext exec playerctl next
@@ -308,7 +311,7 @@ exec_always ~/.config/sway/scripts/quickshell.sh
 exec_always ~/.config/sway/scripts/mako.sh
 
 # mute microphone on session startup
-exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
+exec ~/.config/sway/scripts/mic-mute.sh
 
 include /etc/sway/config.d/*
 EOF
@@ -335,6 +338,22 @@ waybar
 EOF
 
   chmod +x "$HOME"/.config/sway/scripts/waybar.sh
+  cat > "$HOME"/.config/sway/scripts/mic-mute.sh << 'EOF'
+#!/bin/bash
+
+for _ in $(seq 1 20); do
+  if wpctl inspect @DEFAULT_AUDIO_SOURCE@ &> /dev/null; then
+    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
+    exit 0
+  fi
+  sleep 0.5
+done
+
+exit 1
+EOF
+
+  chmod +x "$HOME"/.config/sway/scripts/mic-mute.sh
+
   cat > "$HOME"/.config/sway/scripts/mako.sh << 'EOF'
 #!/bin/bash
 
@@ -370,6 +389,11 @@ widgetStyle=Breeze
 [Icons]
 Theme=breeze-dark
 EOF
+
+  mkdir -p "$HOME"/.config/environment.d
+  cat > "$HOME"/.config/environment.d/qt.conf << 'EOF'
+QT_QPA_PLATFORMTHEME=xdgdesktopportal
+EOF
 }
 
 function configure_terminal() {
@@ -378,6 +402,7 @@ function configure_terminal() {
 font=JetBrainsMono Nerd Font:size=10
 pad=1x1
 term=xterm-256color
+selection-target=both
 
 [scrollback]
 lines=10000
@@ -385,9 +410,6 @@ lines=10000
 [cursor]
 style=block
 blink=yes
-
-[key-bindings]
-primary-paste=Super+v
 EOF
 }
 
@@ -408,7 +430,6 @@ function configure_applications() {
     imv-dir.desktop
     links.desktop
     lstopo.desktop
-    mimeinfo.cache
     org.gnome.Evince.desktop
     org.gnome.Evince-previewer.desktop
     nautilus-autorun-software.desktop
@@ -428,15 +449,17 @@ function configure_applications() {
   mkdir -p "$target_dir"
 
   for application in "${applications[@]}"; do
-    if [ -f "$source_dir/$application" ]; then
-      cp "$source_dir/$application" "$target_dir/$application"
-    else
-      echo "Could not find application entry: $source_dir/$application"
-    fi
+    [ -f "$source_dir/$application" ] || continue
+    sed '/^NoDisplay=/d; /^\[Desktop Entry\]$/a NoDisplay=true' \
+      "$source_dir/$application" > "$target_dir/$application"
   done
 
-  # Chromium as the default web browser:
+  rm -f "$target_dir/mimeinfo.cache"
+
   xdg-settings set default-web-browser chromium.desktop
+
+  xdg-mime default org.pwmt.zathura-pdf-mupdf.desktop application/pdf
+  xdg-mime default imv.desktop $(sed -n 's/^MimeType=//p' /usr/share/applications/imv.desktop | tr ';' ' ')
 }
 
 function configure_background() {
@@ -463,6 +486,7 @@ ShellRoot {
   Loader { source: "help-overlay.qml" }
   Loader { source: "calendar.qml" }
   Loader { source: "network.qml" }
+  Loader { source: "battery.qml" }
 }
 EOF
 
@@ -531,7 +555,7 @@ Item {
 
   Process {
     id: batteryProbe
-    command: ["bash", "-c", "for battery in /sys/class/power_supply/BAT*; do [ -r \"$battery/capacity\" ] && { printf '%s%%\\n' \"$(cat \"$battery/capacity\")\"; break; }; done"]
+    command: [Quickshell.env("HOME") + "/.config/quickshell/battery.sh", "--percent"]
     stdout: SplitParser { onRead: function(line) { root.batteryStatus = String(line).trim() } }
   }
 
@@ -645,7 +669,7 @@ Item {
 
         Text {
           visible: root.networkStatus.length > 0
-          text: (root.networkType === "wifi" ? "  " : root.networkType === "ethernet" ? "󰈀 " : "󰖪 ") + root.networkStatus
+          text: (root.networkType === "wifi" ? "  " : root.networkType === "ethernet" ? "󰈀 " : "󰖪 ").trim()
           color: "#bbe1fa"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
@@ -704,6 +728,13 @@ Item {
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
           transform: Translate { y: 4 }
+          MouseArea {
+            anchors.fill: parent
+            anchors.margins: -6
+            hoverEnabled: true
+            onEntered: Quickshell.execDetached(["qs", "ipc", "call", "battery", "open"])
+            onExited: Quickshell.execDetached(["qs", "ipc", "call", "battery", "hideDelayed"])
+          }
         }
 
         Text {
@@ -1062,6 +1093,105 @@ EOF
 
   chmod +x "$HOME"/.config/quickshell/network.sh
 
+  cat > "$HOME"/.config/quickshell/battery.sh << 'EOF'
+#!/usr/bin/env bash
+
+for battery in /sys/class/power_supply/BAT*; do
+  [ -r "$battery/status" ] || continue
+  status=$(cat "$battery/status")
+
+  now=$(cat "$battery/energy_now" 2>/dev/null || cat "$battery/charge_now" 2>/dev/null)
+  full=$(cat "$battery/energy_full" 2>/dev/null || cat "$battery/charge_full" 2>/dev/null)
+  rate=$(cat "$battery/power_now" 2>/dev/null || cat "$battery/current_now" 2>/dev/null)
+
+  if [ "${full:-0}" -gt 0 ] && [ -n "$now" ]; then
+    capacity=$(( (now * 100 + full / 2) / full ))
+    [ "$capacity" -gt 100 ] && capacity=100
+  else
+    capacity=$(cat "$battery/capacity")
+  fi
+
+  if [ "$1" = "--percent" ]; then
+    printf '%s%%\n' "$capacity"
+  elif [ "$status" != "Discharging" ]; then
+    printf '%s%% (Charging)\n' "$capacity"
+  elif [ "${rate:-0}" -gt 0 ] && [ -n "$now" ]; then
+    minutes=$(( now * 60 / rate ))
+    printf '%s%% (%d h %02d min)\n' "$capacity" $(( minutes / 60 )) $(( minutes % 60 ))
+  else
+    printf '%s%%\n' "$capacity"
+  fi
+  exit 0
+done
+EOF
+
+  chmod +x "$HOME"/.config/quickshell/battery.sh
+
+  cat > "$HOME"/.config/quickshell/battery.qml << 'EOF'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+
+PanelWindow {
+  id: root
+  property bool opened
+  property string status: ""
+
+  visible: opened && status.length > 0
+  anchors { top: true; right: true }
+  margins { top: 39; right: 5 }
+  implicitWidth: label.implicitWidth + 36
+  implicitHeight: label.implicitHeight + 24
+  color: "transparent"
+  exclusionMode: ExclusionMode.Ignore
+  WlrLayershell.layer: WlrLayer.Top
+
+  Process {
+    id: probe
+    command: [Quickshell.env("HOME") + "/.config/quickshell/battery.sh"]
+    stdout: SplitParser { onRead: function(line) { root.status = String(line).trim() } }
+  }
+
+  Timer {
+    interval: 5000
+    running: root.opened
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: if (!probe.running) probe.running = true
+  }
+
+  Timer {
+    id: hideTimer
+    interval: 800
+    onTriggered: root.opened = false
+  }
+
+  IpcHandler {
+    target: "battery"
+    function open(): void { hideTimer.stop(); root.opened = true }
+    function hideDelayed(): void { hideTimer.restart() }
+  }
+
+  Rectangle {
+    anchors.fill: parent
+    color: "#1b262c"
+    border.color: "#89b4fa"
+    border.width: 2
+    radius: 8
+
+    Text {
+      id: label
+      anchors.centerIn: parent
+      text: root.status
+      color: "#bbe1fa"
+      font.family: "JetBrainsMono Nerd Font"
+      font.pixelSize: 14
+    }
+  }
+}
+EOF
+
   cat > "$HOME"/.config/quickshell/network.qml << 'EOF'
 import QtQuick
 import Quickshell
@@ -1087,7 +1217,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; right: true }
-  margins { top: 42; right: 12 }
+  margins { top: 39; right: 5 }
   implicitWidth: 400
   implicitHeight: 228
   color: "transparent"
@@ -1407,6 +1537,8 @@ PanelWindow {
     { "key": "Volume up/down",        "description": "Change output volume" },
     { "key": "Volume mute",           "description": "Toggle output mute" },
     { "key": "Microphone mute",       "description": "Toggle microphone mute" },
+    { "key": "Shift+Volume mute",     "description": "Toggle microphone mute" },
+    { "key": "Shift+Volume up/down",  "description": "Change microphone volume" },
     { "key": "Media play",            "description": "Play or pause media" },
     { "key": "Media next/previous",   "description": "Change media track" }
   ]
@@ -1767,11 +1899,9 @@ function configure_waybar() {
     "menu": "on-click",
     "menu-file": "~/.config/waybar/power-menu.xml",
     "menu-actions": {
-      "lock": "swaylock -f -c 000000",
-      "suspend": "systemctl suspend",
-      "logout": "swaymsg exit",
       "reboot": "systemctl reboot",
-      "shutdown": "systemctl poweroff"
+      "shutdown": "systemctl poweroff",
+      "logout": "swaymsg exit"
     }
   }
 }
@@ -1782,21 +1912,6 @@ EOF
 <interface>
   <object class="GtkMenu" id="menu">
     <child>
-      <object class="GtkMenuItem" id="lock">
-        <property name="label">Lock</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkMenuItem" id="suspend">
-        <property name="label">Suspend</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkMenuItem" id="logout">
-        <property name="label">Logout</property>
-      </object>
-    </child>
-    <child>
       <object class="GtkMenuItem" id="reboot">
         <property name="label">Reboot</property>
       </object>
@@ -1804,6 +1919,11 @@ EOF
     <child>
       <object class="GtkMenuItem" id="shutdown">
         <property name="label">Shutdown</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="logout">
+        <property name="label">Logout</property>
       </object>
     </child>
   </object>
@@ -1866,10 +1986,22 @@ window#waybar {
 menu {
   color: #bbe1fa;
   background: #1B262C;
-  border: 2px solid #89b4fa;
+  background-clip: padding-box;
+  border-style: solid;
+  border-width: 16px 0 0 0;
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px #89b4fa;
   border-radius: 8px;
-  margin-top: 8px;
   padding: 4px;
+}
+
+menuitem:first-child {
+  margin-top: 16px;
+}
+
+window.popup decoration {
+  box-shadow: none;
+  border: none;
 }
 
 menuitem {
@@ -1908,7 +2040,6 @@ menuitem:focus {
     padding: 0 8px;
 }
 
-/* Keep tooltips away from the right edge of the screen, like the gap below the bar: */
 tooltip {
   background-clip: padding-box;
   border-style: solid;
@@ -1916,7 +2047,6 @@ tooltip {
   border-width: 0 5px 0 0;
 }
 
-/* The tooltip does not grow with the border above, so give the text the same space back to keep it centered: */
 tooltip label {
   margin-right: 5px;
 }
@@ -2048,6 +2178,7 @@ EOF
 
   cat > "$HOME"/.bashrc.d/env/general.sh << 'EOF'
 export BROWSER=chromium
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
 export CLICOLOR=1
 export EDITOR=helix
 export SUDO_EDITOR=$(which helix)
