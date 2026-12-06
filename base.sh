@@ -537,12 +537,8 @@ function packages() {
         bluetui
         bluez
         bluez-utils
-        btop
         ca-certificates
         curl
-        docker
-        docker-buildx
-        docker-compose
         dosfstools
         fastfetch
         fzf
@@ -576,40 +572,11 @@ function packages() {
         wireplumber
         wl-clipboard
         xclip
-        yazi
-    )
-
-    local tools=(
-        aws-cli
-        bat
-        cliamp
-        glow
-        go
-        helix
-        helm
-        jq
-        kubectl
-        mongosh
-        mysql-client
-        postgres
     )
 
     if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${packages[@]}" &> /dev/null; then
         echo "ERROR: Failed to install packages."
         exit 1
-    fi
-
-    arch-chroot /mnt usermod --append --groups docker "$USERNAME"
-    arch-chroot /mnt systemctl enable docker.socket &> /dev/null
-
-    cat > /mnt/etc/profile.d/00-mise.sh << 'EOF'
-if command -v mise > /dev/null; then
-  eval "$(mise activate bash --shims)"
-fi
-EOF
-
-    if ! arch-chroot /mnt runuser -l "$USERNAME" -c "mise use -g --yes ${tools[*]}" &> /dev/null; then
-        echo "ERROR: Failed to install mise tools."
     fi
 }
 

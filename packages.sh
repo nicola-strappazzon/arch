@@ -3,10 +3,9 @@
 
 function main() {
     install_packages
+    install_mise_tools
     install_yay
-    install_yay_packages
     install_docker
-    install_virtualbox
     install_electronics
     install_latex
 }
@@ -14,30 +13,32 @@ function main() {
 function install_packages() {
     echo "--> Install aditional packages."
     sudo pacman -S --noconfirm --needed \
+        percona-toolkit \
+    &> /dev/null
+}
+
+function install_mise_tools() {
+    echo "--> Install mise tools."
+    mise use -g \
+        aws-cli \
+        aws-sso \
         bat \
+        btop \
+        cliamp \
         fd \
-        ffmpeg \
+        glow \
         go \
         helix \
         helm \
-        imagemagick \
         jq \
         kubectl \
         lsd \
-        minikube \
-        nicotine+ \
-        p7zip \
-        percona-server-clients \
-        percona-toolkit \
-        poppler \
-        ripgrep \
-        shellcheck \
-        ttf-nerd-fonts-symbols \
-        virtualbox \
+        mongosh \
+        mysql-client \
+        postgres \
         yazi \
-        zellij \
-        zoxide \
     &> /dev/null
+
 }
 
 function install_yay() {
@@ -52,11 +53,6 @@ function install_yay() {
         exit 1
     fi
 
-    if ! type "go" > /dev/null; then
-        echo "Could not find: go"
-        exit 1
-    fi
-
     if ! type "yay" &> /dev/null; then
         tmp="$(mktemp -d)"
 
@@ -68,51 +64,22 @@ function install_yay() {
         fi
 
         cd "$tmp" || return
-        git clone https://aur.archlinux.org/yay.git &> /dev/null
-        cd yay || return
+        git clone https://aur.archlinux.org/yay-bin.git &> /dev/null
+        cd yay-bin || return
         makepkg -sif --noconfirm &> /dev/null
     fi
 }
 
-function install_yay_packages() {
-    yay -Sy --noconfirm --needed \
-        aws-cli-v2                 `# AWS CLI`                   \
-        aws-session-manager-plugin `# AWS CLI SSM Plugin`        \
-        freetube                   `# YouTube player`            \
-        google-chrome              `# Google Chrome`             \
-        google-cloud-cli           `# Google Cloud Platform CLI` \
-        ivpn-ui                    `# VPN Client`                \
-        mongosh-bin                `# MongoDB client`            \
-        rpk-bin                    `# Redpanda CLI`              \
-        slack-desktop              `# Slack`                     \
-        sql-workbench              `# SQL Client`                \
-        virtualbox-ext-oracle      `# VirtualBox Extension Pack` \
-        vscodium-bin               `# VS Code`                   \
-        zoom                       `# Zoom meeting client`       \
-    &> /dev/null
-}
-
 function install_docker() {
     echo "--> Install docker."
-    if ! command -v "docker" >/dev/null; then
-        sudo pacman -S docker docker-compose --noconfirm --needed &> /dev/null
-        sudo systemctl start docker.service &> /dev/null
-        sudo systemctl enable docker.service &> /dev/null
-        sudo usermod -aG docker "$USER" &> /dev/null
-    fi
-}
-
-function install_virtualbox() {
-    echo "--> Install VirtualBox."
     sudo pacman -S --noconfirm --needed \
-        virtualbox \
+        docker \
+        docker-buildx \
+        docker-compose \
     &> /dev/null
 
-    yay -Sy --noconfirm --needed \
-        virtualbox-ext-oracle \
-    &> /dev/null
-
-    VBoxManage setextradata global GUI/SuppressMessages all &> /dev/null
+    sudo usermod -aG docker "$USER" &> /dev/null
+    sudo systemctl enable --now docker.socket &> /dev/null
 }
 
 function install_electronics() {
