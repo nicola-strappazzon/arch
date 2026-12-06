@@ -1739,7 +1739,7 @@ function configure_waybar() {
     "tooltip": true,
     "rotate": 0,
     "format-ethernet": " ",
-    "tooltip-format": "Network: <big><b>{essid}</b></big>\nSignal strength: <b>{signaldBm}dBm ({signalStrength}%)</b>\nFrequency: <b>{frequency}MHz</b>\nInterface: <b>{ifname}</b>\nIP: <b>{ipaddr}</b>",
+    "tooltip-format": "Network: <big><b>{essid}</b></big>\nSignal strength: <b>{signaldBm}dBm ({signalStrength}%)</b>\nFrequency: <b>{frequency}GHz</b>\nInterface: <b>{ifname}</b>\nIP: <b>{ipaddr}</b>",
     "format-linked": " {ifname} (No IP)",
     "format-disconnected": "󰖪 ",
     "tooltip-format-disconnected": "Disconnected",
@@ -1753,7 +1753,8 @@ function configure_waybar() {
         "default": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
         "charging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"]
     },
-    "tooltip-format": "{capacity}% ({time})",
+    "tooltip-format": "{capacity}% (Charging)",
+    "tooltip-format-discharging": "{capacity}% ({time})",
     "states": {
       "warning": 30,
       "critical": 15
@@ -1905,6 +1906,19 @@ menuitem:focus {
 #pulseaudio,
 #custom-power {
     padding: 0 8px;
+}
+
+/* Keep tooltips away from the right edge of the screen, like the gap below the bar: */
+tooltip {
+  background-clip: padding-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 5px 0 0;
+}
+
+/* The tooltip does not grow with the border above, so give the text the same space back to keep it centered: */
+tooltip label {
+  margin-right: 5px;
 }
 EOF
 }
