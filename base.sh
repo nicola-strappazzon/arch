@@ -467,7 +467,11 @@ AuthenticationMethods publickey
 AllowUsers ${USERNAME}
 MaxAuthTries 3
 LoginGraceTime 20
+MaxStartups 3:50:10
 X11Forwarding no
+AllowAgentForwarding no
+ClientAliveInterval 300
+ClientAliveCountMax 2
 AuthorizedKeysCommand none
 EOF
 

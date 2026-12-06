@@ -402,7 +402,6 @@ function configure_applications() {
     bssh.desktop
     bvnc.desktop
     com.google.Chrome.desktop
-    firefox.desktop
     footclient.desktop
     foot-server.desktop
     google-chrome.desktop
@@ -435,6 +434,9 @@ function configure_applications() {
       echo "Could not find application entry: $source_dir/$application"
     fi
   done
+
+  # Chromium as the default web browser:
+  xdg-settings set default-web-browser chromium.desktop
 }
 
 function configure_background() {
@@ -2031,7 +2033,6 @@ alias cal='cal -3'
 EOF
 
   cat > "$HOME"/.bashrc.d/env/general.sh << 'EOF'
-export MOZ_ENABLE_WAYLAND=1
 export BROWSER=chromium
 export CLICOLOR=1
 export EDITOR=helix
