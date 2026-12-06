@@ -24,12 +24,15 @@ function install_mise_tools() {
         aws-sso \
         bat \
         btop \
+        claude \
         cliamp \
+        codex \
         fd \
         glow \
         go \
         helix \
         helm \
+        herdr \
         jq \
         kubectl \
         lsd \
@@ -85,7 +88,6 @@ function install_docker() {
 function install_electronics() {
     echo "--> Install packages for electronics."
     sudo pacman -S --noconfirm --needed \
-        arduino-cli \
         avr-binutils \
         avr-gcc \
         avr-gdb \
@@ -93,31 +95,11 @@ function install_electronics() {
         avrdude \
         dfu-programmer \
         minicom \
-        kicad \
     &> /dev/null
 
     yay -Sy --noconfirm --needed \
         tio \
     &> /dev/null
-
-    # Install Arduino IDE 1.x:
-    tmp="$(mktemp -d)"
-
-    mkdir -p "$tmp"
-
-    if [[ ! "${tmp}" || ! -d "${tmp}" ]]; then
-        echo "Could not find ${tmp} dir"
-        exit 1
-    fi
-
-    cd "$tmp" || return
-
-    wget --quiet https://downloads.arduino.cc/arduino-1.8.19-linux64.tar.xz
-    tar -xf arduino-1.8.19-linux64.tar.xz > /dev/null 2>&1
-    cd arduino-1.8.19/ || return
-    sudo ./install.sh > /dev/null 2>&1
-
-    rm "$HOME"/Desktop/arduino-arduinoide.desktop
 }
 
 function install_latex() {
