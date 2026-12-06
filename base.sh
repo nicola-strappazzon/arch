@@ -242,7 +242,7 @@ function install_microcode() {
 function install_wifi_driver() {
     if lspci -d 14e4: 2>/dev/null | grep -q "Network controller"; then
         echo "==> Installing Broadcom Wi-Fi driver."
-        pacstrap /mnt broadcom-wl &> /dev/null
+        pacstrap /mnt broadcom-wl-dkms &> /dev/null
     fi
 }
 
