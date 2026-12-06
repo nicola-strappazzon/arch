@@ -255,6 +255,17 @@ function configure_profile() {
     cat > /mnt/etc/skel/.bashrc << 'EOF'
 [[ $- != *i* ]] && return
 
+# Scripts in /etc/profile.d expect append_path, which /etc/profile defines
+# and then unsets, so define it again while sourcing them here:
+append_path () {
+  case ":$PATH:" in
+    *:"$1":*)
+      ;;
+    *)
+      PATH="${PATH:+$PATH:}$1"
+  esac
+}
+
 if [ -x /etc/profile.d ]; then
   for i in /etc/profile.d/*.sh; do
     if [ -f "$i" ]; then
@@ -262,6 +273,8 @@ if [ -x /etc/profile.d ]; then
     fi
   done
 fi
+
+unset -f append_path
 EOF
 
     cat > /mnt/etc/profile.d/custom.sh << 'EOF'

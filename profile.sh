@@ -602,19 +602,9 @@ redpanda-help() {
 }
 EOF
 
-    cat << EOF | sudo tee /etc/profile.d/common.sh &> /dev/null
+    cat << 'EOF' | sudo tee /etc/profile.d/common.sh &> /dev/null
 # Set cursor visible:
 tput cvvis
-
-# Fix function:
-function append_path() {
-    case ":$PATH:" in
-        *:"$1":*)
-            ;;
-        *)
-        PATH="${PATH:+$PATH:}$1"
-    esac
-}
 EOF
 }
 
