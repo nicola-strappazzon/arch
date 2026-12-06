@@ -416,6 +416,12 @@ run_hook() {
                 echo "Could not unlock the swap, a hibernated session cannot be restored."
             fi
         fi
+
+        for dm in /sys/block/dm-*; do
+            if [ "$(cat "${dm}/dm/name" 2>/dev/null)" = "${swapname}" ]; then
+                cat "${dm}/dev" > /sys/power/resume 2>/dev/null
+            fi
+        done
     fi
     unset pass
 
@@ -461,7 +467,7 @@ editor_enabled: no
 EOF
 
     sed -i 's/^MODULES=.*/MODULES=(btrfs)/' /mnt/etc/mkinitcpio.conf
-    sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt resume filesystems)/' /mnt/etc/mkinitcpio.conf
+    sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt filesystems)/' /mnt/etc/mkinitcpio.conf
 
     arch-chroot /mnt mkinitcpio -P &> /dev/null
 }
