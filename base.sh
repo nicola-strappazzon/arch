@@ -17,6 +17,7 @@ function main() {
     partitioning
     install_base
     install_microcode
+    install_wifi_driver
     configure_input
     configure_locale
     configure_environment
@@ -26,6 +27,7 @@ function main() {
     configure_getty
     configure_encrypt_hook
     configure_bootloader
+    configure_sysctl
     configure_ntp
     configure_ssh
     packages
@@ -54,7 +56,6 @@ function user_password() {
 
         echo "==> Passwords do not match. Please try again."
     done
-    PASSWORD_USER=$(openssl passwd -6 "$confirm")
 }
 
 function volumen_password() {
@@ -238,6 +239,13 @@ function install_microcode() {
     fi
 }
 
+function install_wifi_driver() {
+    if lspci -d 14e4: 2>/dev/null | grep -q "Network controller"; then
+        echo "==> Installing Broadcom Wi-Fi driver."
+        pacstrap /mnt broadcom-wl &> /dev/null
+    fi
+}
+
 function configure_input() {
     sed -i 's/#set bell-style none/set bell-style none/g' /mnt/etc/inputrc
 }
@@ -318,13 +326,14 @@ EOF
 
 function configure_user() {
     echo "==> Create user."
-    arch-chroot /mnt useradd --create-home --shell=/bin/bash --gid=users --groups=wheel,uucp,video --password="$PASSWORD_USER" --comment="$USERCOMMENT" "$USERNAME"
+    arch-chroot /mnt useradd --create-home --shell=/bin/bash --gid=users --groups=wheel,uucp,video --comment="$USERCOMMENT" "$USERNAME"
+    printf "%s:%s\n" "$USERNAME" "$PASSWORD_USER" | arch-chroot /mnt chpasswd
     arch-chroot /mnt sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
 
     cp /mnt/etc/skel/.bashrc /mnt/root/.bashrc
     chmod 0600 /mnt/root/.bashrc
     arch-chroot /mnt usermod --shell /bin/bash root
-    printf "root:%s" "$PASSWORD_USER" | arch-chroot /mnt chpasswd --encrypted
+    printf "root:%s\n" "$PASSWORD_USER" | arch-chroot /mnt chpasswd
 }
 
 function configure_getty() {
@@ -442,6 +451,7 @@ function configure_bootloader() {
     cat << EOF | tee /mnt/boot/limine.conf &> /dev/null
 timeout: 0
 default_entry: 1
+editor_enabled: no
 
 /Arch Linux
     protocol: linux
@@ -455,6 +465,26 @@ EOF
     sed -i 's/^HOOKS=.*/HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt resume filesystems)/' /mnt/etc/mkinitcpio.conf
 
     arch-chroot /mnt mkinitcpio -P &> /dev/null
+}
+
+function configure_sysctl() {
+    echo "==> Harden kernel settings."
+    cat > /mnt/etc/sysctl.d/90-hardening.conf << 'EOF'
+kernel.kptr_restrict = 2
+kernel.kexec_load_disabled = 1
+net.core.bpf_jit_harden = 2
+fs.protected_fifos = 2
+fs.protected_regular = 2
+fs.suid_dumpable = 0
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.default.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.default.send_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
+net.ipv6.conf.all.accept_source_route = 0
+EOF
 }
 
 function configure_ntp() {

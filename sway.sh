@@ -201,21 +201,21 @@ exec swayidle -w \
     # $mod+b or $mod+v, for horizontal and vertical splits
     # respectively.
     bindsym $mod+b splith
-    bindsym $mod+v splitv
+    bindsym $mod+Shift+v splitv
 
     # Switch the current container between different layout styles
-    bindsym $mod+s layout stacking
-    bindsym $mod+w layout tabbed
+    bindsym $mod+Shift+s layout stacking
+    bindsym $mod+Shift+w layout tabbed
     bindsym $mod+e layout toggle split
 
     # Make the current focus fullscreen
-    bindsym $mod+f fullscreen
+    bindsym $mod+Shift+f fullscreen
 
     # Toggle the current focus between tiling and floating mode
     bindsym $mod+Shift+space floating toggle
 
     # Move focus to the parent container
-    bindsym $mod+a focus parent
+    bindsym $mod+Shift+a focus parent
 #
 # Scratchpad:
 #
@@ -252,7 +252,7 @@ mode "resize" {
     bindsym Escape mode "default"
 }
 
-bindsym $mod+r mode "resize"
+bindsym $mod+Shift+r mode "resize"
 
 # brightness
 bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
@@ -315,6 +315,42 @@ exec ~/.config/sway/scripts/mic-mute.sh
 
 include /etc/sway/config.d/*
 EOF
+
+  if grep -q "^Apple" /sys/class/dmi/id/sys_vendor 2>/dev/null; then
+    sudo rm -f /etc/sway/config.d/70-apple-keyboard.conf
+    sudo pacman -S --noconfirm --needed keyd &> /dev/null
+    sudo mkdir -p /etc/keyd
+    cat << EOF | sudo tee /etc/keyd/default.conf &> /dev/null
+[ids]
+*
+
+[meta]
+a = C-a
+c = C-c
+f = C-f
+n = C-n
+q = C-q
+r = C-r
+s = C-s
+t = C-t
+v = C-v
+w = C-w
+x = C-x
+z = C-z
+
+[meta+shift]
+a = M-S-a
+c = M-S-c
+f = M-S-f
+q = M-S-q
+r = M-S-r
+s = M-S-s
+v = M-S-v
+w = M-S-w
+EOF
+    sudo systemctl enable --now keyd &> /dev/null
+    sudo keyd reload &> /dev/null
+  fi
 
   cat << EOF | sudo tee /etc/sway/config.d/60-touchpad.conf &> /dev/null
 input "type:touchpad" {
@@ -410,6 +446,9 @@ lines=10000
 [cursor]
 style=block
 blink=yes
+
+[key-bindings]
+clipboard-paste=Control+v Control+Shift+v XF86Paste
 EOF
 }
 
@@ -1517,16 +1556,16 @@ PanelWindow {
     { "key": "Super+Shift+Arrows",    "description": "Move window" },
     { "key": "Super+[1-0]",           "description": "Go to workspace" },
     { "key": "Super+Shift+[1-0]",     "description": "Move window to workspace" },
-    { "key": "Super+B / Super+V",     "description": "Split horizontal / vertical" },
-    { "key": "Super+S",               "description": "Stacking layout" },
-    { "key": "Super+W",               "description": "Tabbed layout" },
+    { "key": "Super+B / Super+Shift+V", "description": "Split horizontal / vertical" },
+    { "key": "Super+Shift+S",         "description": "Stacking layout" },
+    { "key": "Super+Shift+W",         "description": "Tabbed layout" },
     { "key": "Super+E",               "description": "Toggle split layout" },
-    { "key": "Super+F",               "description": "Toggle fullscreen" },
+    { "key": "Super+Shift+F",         "description": "Toggle fullscreen" },
     { "key": "Super+Shift+Space",     "description": "Toggle floating" },
-    { "key": "Super+A",               "description": "Focus parent container" },
+    { "key": "Super+Shift+A",         "description": "Focus parent container" },
     { "key": "Super+Shift+-",         "description": "Send window to scratchpad" },
     { "key": "Super+-",               "description": "Show scratchpad" },
-    { "key": "Super+R",               "description": "Resize mode" },
+    { "key": "Super+Shift+R",         "description": "Resize mode" },
     { "key": "H/J/K/L or Arrows",     "description": "Resize in resize mode" },
     { "key": "Return / Escape",       "description": "Leave resize mode" },
     { "key": "Imp Pt",                "description": "Take screenshot" },
