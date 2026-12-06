@@ -6,8 +6,6 @@ function main() {
     install_mise
     install_yay
     install_docker
-    install_electronics
-    install_latex
 }
 
 function install_packages() {
