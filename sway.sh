@@ -498,7 +498,9 @@ function configure_applications() {
   xdg-settings set default-web-browser chromium.desktop
 
   xdg-mime default org.pwmt.zathura-pdf-mupdf.desktop application/pdf
-  xdg-mime default imv.desktop $(sed -n 's/^MimeType=//p' /usr/share/applications/imv.desktop | tr ';' ' ')
+  local image_types
+  IFS=';' read -ra image_types < <(sed -n 's/^MimeType=//p' /usr/share/applications/imv.desktop)
+  xdg-mime default imv.desktop "${image_types[@]}"
 }
 
 function configure_background() {
