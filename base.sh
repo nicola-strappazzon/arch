@@ -23,6 +23,7 @@ function main() {
     configure_profile
     configure_network
     configure_user
+    configure_getty
     configure_encrypt_hook
     configure_bootloader
     configure_ntp
@@ -321,6 +322,36 @@ function configure_user() {
     chmod 0600 /mnt/root/.bashrc
     arch-chroot /mnt usermod --shell /bin/bash root
     printf "root:%s" "$PASSWORD_USER" | arch-chroot /mnt chpasswd --encrypted
+}
+
+function configure_getty() {
+    echo "==> Customize the console login prompt."
+
+    # agetty cannot change its "<hostname> login:" prompt, so it skips it and
+    # runs this script, which asks for the user name and hands it to login:
+    mkdir -p /mnt/usr/local/bin
+    cat > /mnt/usr/local/bin/console-login << 'EOF'
+#!/bin/sh
+
+user=""
+while [ -z "${user}" ]; do
+    printf "Login: "
+    IFS= read -r user || exit 1
+done
+
+# "--" stops login from reading the name as an option (such as "-f root"):
+exec /usr/bin/login -- "${user}"
+EOF
+    chmod 755 /mnt/usr/local/bin/console-login
+
+    # Hide /etc/issue ("Arch Linux <kernel> (tty1)") on every virtual console
+    # and use the script above instead of the default prompt:
+    mkdir -p /mnt/etc/systemd/system/getty@.service.d
+    cat > /mnt/etc/systemd/system/getty@.service.d/override.conf << 'EOF'
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/agetty --noreset --noclear --noissue --skip-login --login-program /usr/local/bin/console-login - ${TERM}
+EOF
 }
 
 function configure_encrypt_hook() {
