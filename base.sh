@@ -288,6 +288,20 @@ fi
 unset -f append_path
 EOF
 
+    cat > /mnt/etc/profile.d/fzf.sh << 'EOF'
+# Enable key bindings and fuzzy completion once per interactive Bash shell.
+if [ -n "${BASH_VERSION:-}" ]; then
+    case $- in
+        *i*)
+            if [ "${_ARCH_FZF_INITIALIZED:-}" != 1 ] && command -v fzf >/dev/null 2>&1; then
+                eval "$(fzf --bash)"
+                _ARCH_FZF_INITIALIZED=1
+            fi
+            ;;
+    esac
+fi
+EOF
+
     cat > /mnt/etc/profile.d/mise.sh << 'EOF'
 # Resolve mise tools separately for each user, including before the first prompt.
 mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
@@ -576,6 +590,7 @@ function packages() {
         curl
         dosfstools
         fastfetch
+        fzf
         git
         htop
         jq

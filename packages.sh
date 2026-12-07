@@ -114,7 +114,6 @@ function install_mise() {
         cliamp \
         codex \
         fd \
-        fzf \
         gh \
         glow \
         go \
