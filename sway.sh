@@ -501,6 +501,8 @@ function configure_applications() {
   done
 
   rename_application chromium.desktop "Web Browser"
+  rename_application org.gnome.Nautilus.desktop "File Broser"
+  rename_application foot.desktop "Terminal"
   rename_application mpv.desktop "Video Player"
 
   rm -f "$target_dir/mimeinfo.cache"
@@ -828,6 +830,9 @@ PanelWindow {
   id: root
   property bool opened: false
   property var entries: []
+  readonly property int visibleRows: Math.max(4, Math.min(7, entries.length))
+  readonly property int rowHeight: 38
+  readonly property int rowSpacing: 3
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
@@ -848,8 +853,9 @@ PanelWindow {
         matches.push({ "name": name, "id": String(entry.id || "") })
     }
     matches.sort(function(a, b) { return a.name.localeCompare(b.name) })
-    entries = matches.slice(0, 100)
+    entries = matches
     apps.currentIndex = entries.length ? 0 : -1
+    apps.positionViewAtBeginning()
   }
 
   function openOverlay() {
@@ -885,7 +891,9 @@ PanelWindow {
 
   Rectangle {
     width: Math.min(560, root.width - 40)
-    height: Math.min(600, root.height - 80)
+    // Margins, search field and spacing, followed by 4 to 7 result rows.
+    height: Math.min(28 + 38 + 10 + root.visibleRows * root.rowHeight
+      + (root.visibleRows - 1) * root.rowSpacing, root.height - 80)
     anchors.centerIn: parent
     color: "#002b36"
     border.color: "#268bd2"
@@ -923,13 +931,14 @@ PanelWindow {
         height: parent.height - search.height - parent.spacing
         model: root.entries
         clip: true
-        spacing: 3
+        spacing: root.rowSpacing
+        boundsBehavior: Flickable.StopAtBounds
 
         delegate: Rectangle {
           required property int index
           required property var modelData
           width: apps.width
-          height: 38
+          height: root.rowHeight
           radius: 4
           color: ListView.isCurrentItem ? "#073642" : "transparent"
 
@@ -1568,11 +1577,11 @@ PanelWindow {
     { "key": "Super+Shift+C",         "description": "Reload Sway" },
     { "key": "Super+H/J/K/L",         "description": "Move focus with Vim keys" },
     { "key": "Super+Arrow keys",      "description": "Move focus" },
-    { "key": "Super+Shift+H/J/K/L",   "description": "Move window with Vim keys" },
-    { "key": "Super+Shift+Arrows",    "description": "Move window" },
+    { "key": "Super+Shift+H/J/K/L",   "description": "Reorder windows in this workspace" },
+    { "key": "Super+Shift+Arrows",    "description": "Reorder windows in this workspace" },
     { "key": "Super+[1-0]",           "description": "Go to workspace" },
-    { "key": "Super+Shift+[1-0]",     "description": "Move window to workspace" },
-    { "key": "Super+B / Super+Shift+V", "description": "Split horizontal / vertical" },
+    { "key": "Super+Shift+[1-0]",     "description": "Send window to another workspace" },
+    { "key": "Super+B / Super+Shift+V", "description": "Next window: right / below" },
     { "key": "Super+Shift+S",         "description": "Stacking layout" },
     { "key": "Super+Shift+W",         "description": "Tabbed layout" },
     { "key": "Super+E",               "description": "Toggle split layout" },
@@ -1643,6 +1652,7 @@ PanelWindow {
       spacing: 12
 
       Text {
+        id: helpTitle
         text: "Keyboard shortcuts"
         color: "#268bd2"
         font.family: "JetBrainsMono Nerd Font"
@@ -1650,10 +1660,20 @@ PanelWindow {
         font.bold: true
       }
 
+      Text {
+        id: helpNote
+        width: parent.width
+        text: "Split sets the direction for the next window you open. Move reorders existing windows; with one window, no change is visible. Close Help with Escape before trying these shortcuts."
+        color: "#839496"
+        font.family: "JetBrainsMono Nerd Font"
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
+      }
+
       ListView {
         id: list
         width: parent.width
-        height: parent.height - 40
+        height: parent.height - helpTitle.height - helpNote.height - 2 * parent.spacing
         model: root.shortcuts
         clip: true
         currentIndex: 0
