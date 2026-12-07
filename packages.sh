@@ -99,7 +99,8 @@ function install_electronics() {
         avr-libc \
         avrdude \
         dfu-programmer \
-        minicom
+        minicom \
+        kicad
 }
 
 function install_mise() {
