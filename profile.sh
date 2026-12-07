@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# set -eu
+set -e
 
 # shellcheck disable=SC2119,SC2120
 function main() {
@@ -92,7 +92,6 @@ export GOPATH=$HOME/go
 export LS_COLORS="di=1:fi=0:ln=31:pi=5:so=5:bd=5:cd=5:or=31"
 export PATH=$PATH:$(go env GOPATH)/bin
 export PS1="\[\033[32m\]\W\[\033[31m\]\[\033[32m\]$\[\e[0m\] "
-export TERM=xterm
 export LS_COLORS='rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=00:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.7z=01;31:*.ace=01;31:*.alz=01;31:*.apk=01;31:*.arc=01;31:*.arj=01;31:*.bz=01;31:*.bz2=01;31:*.cab=01;31:*.cpio=01;31:*.crate=01;31:*.deb=01;31:*.drpm=01;31:*.dwm=01;31:*.dz=01;31:*.ear=01;31:*.egg=01;31:*.esd=01;31:*.gz=01;31:*.jar=01;31:*.lha=01;31:*.lrz=01;31:*.lz=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.lzo=01;31:*.pyz=01;31:*.rar=01;31:*.rpm=01;31:*.rz=01;31:*.sar=01;31:*.swm=01;31:*.t7z=01;31:*.tar=01;31:*.taz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tgz=01;31:*.tlz=01;31:*.txz=01;31:*.tz=01;31:*.tzo=01;31:*.tzst=01;31:*.udeb=01;31:*.war=01;31:*.whl=01;31:*.wim=01;31:*.xz=01;31:*.z=01;31:*.zip=01;31:*.zoo=01;31:*.zst=01;31:*.avif=01;35:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:*~=00;90:*#=00;90:*.bak=00;90:*.crdownload=00;90:*.dpkg-dist=00;90:*.dpkg-new=00;90:*.dpkg-old=00;90:*.dpkg-tmp=00;90:*.old=00;90:*.orig=00;90:*.part=00;90:*.rej=00;90:*.rpmnew=00;90:*.rpmorig=00;90:*.rpmsave=00;90:*.swp=00;90:*.tmp=00;90:*.ucf-dist=00;90:*.ucf-new=00;90:*.ucf-old=00;90:';
 EOF
 
@@ -246,14 +245,14 @@ aws-database-parameter-group-list () {
 }
 
 aws-database-parameter-group-set () {
-    if [ -z "$1" ] && [ -z "$2" ] && [ -z "$3" ]; then
+    if [ "$#" -ne 3 ] || [ -z "$1" ] || [ -z "$2" ]; then
         echo "No argument supplied."
         echo "Usage: aws-database-parameter-group-set pg-xxx-yyy-mysql-zzz-nodes parameter value"
-        return
+        return 1
     fi
 
     aws rds modify-db-parameter-group \
-        --db-parameter-group-name $1 \
+        --db-parameter-group-name "$1" \
         --parameters "ParameterName=$2,ParameterValue=$3,ApplyMethod=immediate"
 }
 
@@ -278,6 +277,7 @@ aws-uset() {
     unset AWS_DEFAULT_REGION
     unset AWS_REGION
     unset AWS_SECRET_ACCESS_KEY
+    unset AWS_SESSION_TOKEN
     unset AWS_PROFILE
 }
 
@@ -286,58 +286,50 @@ aws-get-secrets() {
 }
 
 aws-get-secrets-values() {
-    SECRETS=$(
-        aws secretsmanager list-secrets --profile=$AWS_PROFILE | jq -r '.SecretList[] | .Name'
-    )
+    local secrets secret value keys key
+    secrets=$(aws secretsmanager list-secrets --profile="$AWS_PROFILE" \
+        --query 'SecretList[].Name' --output json) || return
+    secrets=$(jq -r '.[]' <<< "$secrets") || return
 
-    for SECRET in $SECRETS; do
-        KEYS=$(
-            aws secretsmanager get-secret-value \
-                --profile=$AWS_PROFILE \
-                --secret-id "${SECRET}" \
-                --query SecretString \
-                --output text | \
-            tr -d '\n\t\r ' | \
-            jq \
-                --compact-output \
-                --raw-output \
-                --monochrome-output \
-                "to_entries|map(\"\(.key)=\(.value|tostring|@sh)\") | .[]" \
-            2> /dev/null
-        )
-
-        for KEY in $KEYS; do
-            echo "${SECRET} ${KEY}"
-        done
-    done
+    while IFS= read -r secret; do
+        [ -n "$secret" ] || continue
+        value=$(aws secretsmanager get-secret-value \
+            --profile="$AWS_PROFILE" \
+            --secret-id "$secret" \
+            --query SecretString --output text) || return
+        keys=$(jq -r 'to_entries[] | "\(.key)=\(.value | tostring | @sh)"' <<< "$value") || return
+        while IFS= read -r key; do
+            printf '%s %s\n' "$secret" "$key"
+        done <<< "$keys"
+    done <<< "$secrets"
 }
 
 aws-get-secret() {
-    if [ -z "$1" ]; then
-        echo "No argument supplied."
-        echo "Usage: aws-get-secret xxx-yyy-project"
-        return
+    if [ -z "${1:-}" ]; then
+        echo "No argument supplied." >&2
+        echo "Usage: aws-get-secret xxx-yyy-project" >&2
+        return 1
     fi
 
-    KEYS=$(
-        aws secretsmanager get-secret-value \
-            --profile=$AWS_PROFILE \
-            --secret-id $1 \
-            --query SecretString \
-            --output text | \
-        tr -d '\n\t\r ' | \
-        jq \
-            --compact-output \
-            --raw-output \
-            --monochrome-output \
-             "to_entries|map(\"\(.key)=\(.value|tostring|@sh)\") | .[]" \
-        2> /dev/null
-    )
+    local value exports
+    value=$(aws secretsmanager get-secret-value \
+        --profile="$AWS_PROFILE" \
+        --secret-id "$1" \
+        --query SecretString --output text) || return
 
-    for KEY in $KEYS; do
-        echo "${KEY}"
-        eval "export ${KEY}"
-    done
+    # Validate every key before exporting and quote values as shell literals.
+    exports=$(jq -r '
+        if type != "object" then
+            error("Secret must be a JSON object")
+        elif any(to_entries[];
+            (.key | test("^[A-Za-z_][A-Za-z0-9_]*$") | not) or
+            (.value | tostring | contains("\u0000"))) then
+            error("Secret contains an invalid environment variable name or NUL value")
+        else
+            to_entries[] | "export \(.key)=\(.value | tostring | @sh)"
+        end
+    ' <<< "$value") || return
+    eval "$exports"
 }
 
 aws-k8-set() {
@@ -501,7 +493,7 @@ k8-rollback() {
         return
     fi
 
-    helm rollback $K8_DEPLOYMENT-release
+    helm rollback "${K8_DEPLOYMENT}-release" --namespace "$K8_NAMESPACE"
 }
 
 k8-help() {
@@ -593,10 +585,14 @@ function configure_git() {
     git config --global user.signingkey 9186C4129FFD3D2500B35FA18E97CAEEEE861364
 }
 
-function configure_gpg() {
+function configure_gpg() (
     echo "--> Configure GPG."
 
-    echo "DA0D2EC084DA5974997B8F5D3BAB49A94D82E715" > ~/.gnupg/sshcontrol
+    umask 077
+    mkdir -p "$HOME"/.gnupg
+    chmod 0700 "$HOME"/.gnupg
+
+    echo "DA0D2EC084DA5974997B8F5D3BAB49A94D82E715" > "$HOME"/.gnupg/sshcontrol
 
     cat > "$HOME"/.gnupg/gpg-agent.conf << 'EOF'
 enable-ssh-support
@@ -604,8 +600,9 @@ default-cache-ttl 43200
 max-cache-ttl 43200
 EOF
 
+    chmod 0600 "$HOME"/.gnupg/sshcontrol "$HOME"/.gnupg/gpg-agent.conf
     gpgconf --kill gpg-agent
-}
+)
 
 function configure_helix() {
     echo "--> Configure Helix"
