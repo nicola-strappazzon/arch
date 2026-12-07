@@ -91,10 +91,10 @@ set $menu qs ipc call launcher toggle
 
 ### Idle configuration
 exec swayidle -w \
-  timeout 120 'swaylock -f -c 000000' \
+  timeout 120 'swaylock -f -c 002b36' \
   timeout 300 'swaymsg "output * power off"' \
   resume 'swaymsg "output * power on"' \
-  before-sleep 'swaylock -f -c 000000'
+  before-sleep 'swaylock -f -c 002b36'
 
 ### Key bindings
 #
@@ -274,12 +274,12 @@ bindsym XF86AudioPrev exec playerctl previous
 bindsym XF86LaunchA exec qs ipc call launcher toggle # F3
 bindsym XF86LaunchB exec qs ipc call launcher toggle # F4
 
-# windows theme
+# Solarized Dark window theme
 #                       border  background text    indicator child_border
-client.focused          #89b4fa #89b4fa    #1e1e2e #89b4fa   #89b4fa
-client.unfocused        #313244 #313244    #cdd6f4 #313244   #313244
-client.focused_inactive #45475a #45475a    #cdd6f4 #45475a   #45475a
-client.urgent           #f38ba8 #f38ba8    #1e1e2e #f38ba8   #f38ba8
+client.focused          #268bd2 #268bd2    #002b36 #268bd2   #268bd2
+client.unfocused        #073642 #073642    #839496 #073642   #073642
+client.focused_inactive #586e75 #586e75    #839496 #586e75   #586e75
+client.urgent           #dc322f #dc322f    #002b36 #dc322f   #dc322f
 
 # disable title on windows
 default_border pixel 2
@@ -417,6 +417,29 @@ font=JetBrainsMono Nerd Font:size=10
 pad=1x1
 term=xterm-256color
 selection-target=both
+
+# Solarized Dark
+[colors]
+background=002b36
+foreground=839496
+selection-background=073642
+selection-foreground=93a1a1
+regular0=073642
+regular1=dc322f
+regular2=859900
+regular3=b58900
+regular4=268bd2
+regular5=d33682
+regular6=2aa198
+regular7=eee8d5
+bright0=002b36
+bright1=cb4b16
+bright2=586e75
+bright3=657b83
+bright4=839496
+bright5=6c71c4
+bright6=93a1a1
+bright7=fdf6e3
 
 [scrollback]
 lines=10000
@@ -630,7 +653,7 @@ Item {
       screen: modelData
       anchors { top: true; left: true; right: true }
       implicitHeight: 28
-      color: "#1b262c"
+      color: "#002b36"
 
       Row {
         anchors.left: parent.left
@@ -641,7 +664,7 @@ Item {
 
         Text {
           text: "󰣇"
-          color: "#89b4fa"
+          color: "#268bd2"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 17
           leftPadding: 4
@@ -659,7 +682,7 @@ Item {
             required property int index
             readonly property int workspaceNumber: index + 1
             text: "●"
-            color: root.focusedWorkspace === workspaceNumber ? "#89b4fa" : "#6c7086"
+            color: root.focusedWorkspace === workspaceNumber ? "#268bd2" : "#586e75"
             font.pixelSize: 12
             leftPadding: 5
             rightPadding: 5
@@ -680,7 +703,7 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: 1
         text: Qt.formatDateTime(clock.date, "HH:mm")
-        color: "#bbe1fa"
+        color: "#839496"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 14
 
@@ -701,7 +724,7 @@ Item {
         Text {
           visible: root.networkStatus.length > 0
           text: (root.networkType === "wifi" ? "  " : root.networkType === "ethernet" ? "󰈀 " : "󰖪 ").trim()
-          color: "#bbe1fa"
+          color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
           transform: Translate { y: 4 }
@@ -719,7 +742,7 @@ Item {
         Text {
           visible: root.volumeStatus.length > 0
           text: (root.volumeMuted ? "  " : "  ") + root.volumeStatus
-          color: "#bbe1fa"
+          color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
           transform: Translate { y: 4 }
@@ -737,7 +760,7 @@ Item {
         Text {
           visible: root.microphoneStatus.length > 0
           text: (root.microphoneMuted ? "  " : "  ") + root.microphoneStatus
-          color: root.microphoneMuted ? "#f38ba8" : "#bbe1fa"
+          color: root.microphoneMuted ? "#dc322f" : "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
           transform: Translate { y: 4 }
@@ -755,7 +778,7 @@ Item {
         Text {
           visible: root.batteryStatus.length > 0
           text: "󰁹 " + root.batteryStatus
-          color: "#bbe1fa"
+          color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
           transform: Translate { y: 4 }
@@ -770,7 +793,7 @@ Item {
 
         Text {
           text: "󰌌"
-          color: "#bbe1fa"
+          color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 16
           transform: Translate { y: 3 }
@@ -782,7 +805,7 @@ Item {
 
         Text {
           text: "⏻"
-          color: "#f38ba8"
+          color: "#dc322f"
           font.pixelSize: 18
           MouseArea {
             anchors.fill: parent
@@ -808,7 +831,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99000000"
+  color: "#99002b36"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -864,8 +887,8 @@ PanelWindow {
     width: Math.min(560, root.width - 40)
     height: Math.min(600, root.height - 80)
     anchors.centerIn: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -880,7 +903,7 @@ PanelWindow {
         id: search
         width: parent.width
         height: 38
-        color: "#bbe1fa"
+        color: "#839496"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 16
         leftPadding: 10
@@ -915,7 +938,7 @@ PanelWindow {
             anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             text: modelData.name
-            color: "#bbe1fa"
+            color: "#839496"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 14
           }
@@ -947,7 +970,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99000000"
+  color: "#99002b36"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -1006,8 +1029,8 @@ PanelWindow {
     width: Math.min(560, root.width - 40)
     height: Math.min(560, root.height - 80)
     anchors.centerIn: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1022,7 +1045,7 @@ PanelWindow {
         id: search
         width: parent.width
         height: 38
-        color: "#bbe1fa"
+        color: "#839496"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 16
         leftPadding: 10
@@ -1207,8 +1230,8 @@ PanelWindow {
 
   Rectangle {
     anchors.fill: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1216,7 +1239,7 @@ PanelWindow {
       id: label
       anchors.centerIn: parent
       text: root.status
-      color: "#bbe1fa"
+      color: "#839496"
       font.family: "JetBrainsMono Nerd Font"
       font.pixelSize: 14
     }
@@ -1305,8 +1328,8 @@ PanelWindow {
 
   Rectangle {
     anchors.fill: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1324,7 +1347,7 @@ PanelWindow {
 
       Text {
         text: "Network information"
-        color: "#89b4fa"
+        color: "#268bd2"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 18
         font.bold: true
@@ -1342,7 +1365,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             width: 150
             text: modelData.label
-            color: "#89b4fa"
+            color: "#268bd2"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 14
           }
@@ -1353,7 +1376,7 @@ PanelWindow {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: modelData.value
-            color: "#bbe1fa"
+            color: "#839496"
             elide: Text.ElideRight
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 14
@@ -1388,7 +1411,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99000000"
+  color: "#99002b36"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -1422,8 +1445,8 @@ PanelWindow {
     width: Math.min(390, root.width - 40)
     height: 390
     anchors.centerIn: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1454,7 +1477,7 @@ PanelWindow {
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           text: "‹"
-          color: "#89b4fa"
+          color: "#268bd2"
           font.pixelSize: 28
           MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.moveMonth(-1) }
         }
@@ -1462,7 +1485,7 @@ PanelWindow {
         Text {
           anchors.centerIn: parent
           text: root.monthNames[root.month] + " " + root.year
-          color: "#bbe1fa"
+          color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 16
           font.bold: true
@@ -1472,7 +1495,7 @@ PanelWindow {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           text: "›"
-          color: "#89b4fa"
+          color: "#268bd2"
           font.pixelSize: 28
           MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.moveMonth(1) }
         }
@@ -1491,7 +1514,7 @@ PanelWindow {
             width: (parent.width - 24) / 7
             height: 28
             text: modelData
-            color: "#89b4fa"
+            color: "#268bd2"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
             horizontalAlignment: Text.AlignHCenter
@@ -1509,12 +1532,12 @@ PanelWindow {
             width: (parent.width - 24) / 7
             height: 38
             radius: 5
-            color: isToday ? "#89b4fa" : "transparent"
+            color: isToday ? "#268bd2" : "transparent"
 
             Text {
               anchors.centerIn: parent
               text: parent.day > 0 ? String(parent.day) : ""
-              color: parent.isToday ? "#1b262c" : "#bbe1fa"
+              color: parent.isToday ? "#002b36" : "#839496"
               font.family: "JetBrainsMono Nerd Font"
               font.pixelSize: 13
             }
@@ -1577,7 +1600,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99000000"
+  color: "#99002b36"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -1598,8 +1621,8 @@ PanelWindow {
     width: Math.min(620, root.width - 40)
     height: Math.min(650, root.height - 80)
     anchors.centerIn: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1621,7 +1644,7 @@ PanelWindow {
 
       Text {
         text: "Keyboard shortcuts"
-        color: "#89b4fa"
+        color: "#268bd2"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 18
         font.bold: true
@@ -1649,7 +1672,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             width: 230
             text: modelData.key
-            color: "#89b4fa"
+            color: "#268bd2"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 13
           }
@@ -1659,7 +1682,7 @@ PanelWindow {
             anchors.leftMargin: 250
             anchors.verticalCenter: parent.verticalCenter
             text: modelData.description
-            color: "#bbe1fa"
+            color: "#839496"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 13
           }
@@ -1686,7 +1709,7 @@ PanelWindow {
   id: root
   property bool opened: false
   readonly property var actions: [
-    { "label": "Lock",       "icon": "󰌾", "command": ["swaylock", "-f", "-c", "000000"] },
+    { "label": "Lock",       "icon": "󰌾", "command": ["swaylock", "-f", "-c", "002b36"] },
     { "label": "Suspend",    "icon": "󰤄", "command": ["systemctl", "suspend"] },
     { "label": "Hibernate",  "icon": "󰋊", "command": ["systemctl", "hibernate"] },
     { "label": "Log out",    "icon": "󰍃", "command": ["swaymsg", "exit"] },
@@ -1696,7 +1719,7 @@ PanelWindow {
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99000000"
+  color: "#99002b36"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -1724,8 +1747,8 @@ PanelWindow {
     width: 723
     height: 128
     anchors.centerIn: parent
-    color: "#1b262c"
-    border.color: "#89b4fa"
+    color: "#002b36"
+    border.color: "#268bd2"
     border.width: 2
     radius: 8
 
@@ -1764,14 +1787,14 @@ PanelWindow {
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: modelData.icon
-            color: modelData.label === "Shut down" ? "#f38ba8" : "#bbe1fa"
+            color: modelData.label === "Shut down" ? "#dc322f" : "#839496"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 32
           }
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: modelData.label
-            color: "#bbe1fa"
+            color: "#839496"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
           }
@@ -1806,9 +1829,9 @@ function configure_notification() {
   cat > "$HOME"/.config/mako/config << 'EOF'
 font=JetBrains Mono 10
 format=<b>%s</b>\n%b
-background-color=#1e1e2e
-text-color=#cdd6f4
-border-color=#d08770
+background-color=#002b36
+text-color=#839496
+border-color=#268bd2
 border-size=2
 border-radius=8
 padding=10
@@ -1819,13 +1842,13 @@ width=350
 height=120
 
 [urgency=low]
-border-color=#cccccc
+border-color=#586e75
 
 [urgency=normal]
-border-color=#d08770
+border-color=#268bd2
 
 [urgency=critical]
-border-color=#bf616a
+border-color=#dc322f
 default-timeout=0
 layer=overlay
 EOF
