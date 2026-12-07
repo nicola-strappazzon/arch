@@ -288,6 +288,30 @@ fi
 unset -f append_path
 EOF
 
+    cat > /mnt/etc/profile.d/mise.sh << 'EOF'
+# Resolve mise tools separately for each user, including before the first prompt.
+mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
+case ":$PATH:" in
+    *":$mise_shims:"*) ;;
+    *) PATH="$mise_shims${PATH:+:$PATH}" ;;
+esac
+export PATH
+unset mise_shims
+
+# Login shells and the default .bashrc both load /etc/profile.d.
+# Install the Bash hooks only once per interactive shell.
+if [ -n "${BASH_VERSION:-}" ]; then
+    case $- in
+        *i*)
+            if [ "${_ARCH_MISE_ACTIVATED:-}" != 1 ] && command -v mise >/dev/null 2>&1; then
+                eval "$(mise activate bash)"
+                _ARCH_MISE_ACTIVATED=1
+            fi
+            ;;
+    esac
+fi
+EOF
+
     cat > /mnt/etc/profile.d/custom.sh << 'EOF'
 #!/bin/sh
 
