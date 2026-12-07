@@ -419,7 +419,7 @@ term=xterm-256color
 selection-target=both
 
 # Solarized Dark
-[colors]
+[colors-dark]
 background=002b36
 foreground=839496
 selection-background=073642
