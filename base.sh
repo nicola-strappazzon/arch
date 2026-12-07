@@ -288,6 +288,18 @@ fi
 unset -f append_path
 EOF
 
+    cat > /mnt/etc/profile.d/lsd.sh << 'EOF'
+# Make the listing aliases available in interactive shells when lsd is installed.
+case $- in
+    *i*)
+        if command -v lsd >/dev/null 2>&1; then
+            alias ll='lsd -laS --color=auto'
+            alias l='lsd -lahS --color=auto'
+        fi
+        ;;
+esac
+EOF
+
     cat > /mnt/etc/profile.d/fzf.sh << 'EOF'
 # Enable key bindings and fuzzy completion once per interactive Bash shell.
 if [ -n "${BASH_VERSION:-}" ]; then
