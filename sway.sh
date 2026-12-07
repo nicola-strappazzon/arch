@@ -629,7 +629,7 @@ Item {
       required property var modelData
       screen: modelData
       anchors { top: true; left: true; right: true }
-      implicitHeight: 32
+      implicitHeight: 28
       color: "#1b262c"
 
       Row {
