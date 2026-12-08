@@ -12,6 +12,7 @@ function main() {
   configure_applications
   configure_background
   configure_notification
+  configure_sddm
   finish
 }
 
@@ -46,6 +47,8 @@ function install_packages() {
     unicode-emoji          `# Unicode emoji catalogue` \
     libnotify              `# notification tools` \
     keyd                   `# key remap` \
+    sddm                   `# graphical login manager` \
+    qt6-svg                `# SDDM theme icons` \
   &> /dev/null
 }
 
@@ -238,6 +241,31 @@ function configure_notification() {
 
   mkdir -p "$HOME"/.config/mako/
   wget --quiet --output-document="$HOME/.config/mako/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/mako.conf"
+}
+
+function configure_sddm() {
+  echo "==> Configure SDDM."
+
+  local file
+  local files=(
+    Main.qml
+    theme.conf
+    metadata.desktop
+    login.svg
+    power.svg
+    reboot.svg
+    settings.svg
+    sleep.svg
+  )
+
+  sudo mkdir -p /usr/share/sddm/themes/luna /etc/sddm.conf.d
+
+  for file in "${files[@]}"; do
+    sudo wget --quiet --output-document="/usr/share/sddm/themes/luna/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/$file"
+  done
+
+  sudo wget --quiet --output-document="/etc/sddm.conf.d/10-luna.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/sddm.conf"
+  sudo systemctl enable sddm.service &> /dev/null
 }
 
 function finish() {
