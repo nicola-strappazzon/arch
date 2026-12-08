@@ -119,17 +119,70 @@ Item {
             }
 
             background: Rectangle {
-                color: componentButton.down ? config.buttonBgPressed
-                    : componentButton.hovered || componentButton.activeFocus
-                    ? config.buttonBgHovered : config.buttonBgNormal
-                border.color: componentButton.down ? config.buttonBorderPressed
-                    : componentButton.activeFocus ? config.buttonBorderFocused
-                    : componentButton.hovered ? config.buttonBorderHovered
-                    : config.buttonBorderNormal
+                id: componentButtonBackground
+                gradient: Gradient {
+                    GradientStop { id: componentButtonGradientStop0; position: 0.0; color: config.buttonBgNormal }
+                    GradientStop { id: componentButtonGradientStop1; position: 1.0; color: config.buttonBgNormal }
+                }
+                border.color: config.buttonBorderNormal
                 border.width: 1
                 radius: 2
-                opacity: componentButton.enabled ? 1 : 0.5
+                opacity: config.opacityDefault
             }
+
+            states: [
+                State {
+                    name: "pressed"
+                    when: componentButton.down
+                    PropertyChanges {
+                        target: componentButtonBackground
+                        border.color: config.buttonBorderPressed
+                        opacity: 1
+                    }
+                    PropertyChanges {
+                        target: componentButtonGradientStop0
+                        color: config.buttonBgPressed
+                    }
+                    PropertyChanges {
+                        target: componentButtonGradientStop1
+                        color: config.buttonBgPressed
+                    }
+                },
+                State {
+                    name: "hovered"
+                    when: componentButton.hovered
+                    PropertyChanges {
+                        target: componentButtonGradientStop0
+                        color: config.buttonBgHovered0
+                    }
+                    PropertyChanges {
+                        target: componentButtonGradientStop1
+                        color: config.buttonBgHovered1
+                    }
+                    PropertyChanges {
+                        target: componentButtonBackground
+                        border.color: config.lineeditBorderHovered
+                    }
+                },
+                State {
+                    name: "focused"
+                    when: componentButton.activeFocus
+                    PropertyChanges {
+                        target: componentButtonBackground
+                        border.color: config.lineeditBorderFocused
+                    }
+                },
+                State {
+                    name: "enabled"
+                    when: componentButton.enabled
+                    PropertyChanges {
+                        target: componentButtonBackground
+                    }
+                    PropertyChanges {
+                        target: componentButtonBackground
+                    }
+                }
+            ]
 
             onClicked: {
                 if (onAction) {
@@ -148,11 +201,11 @@ Item {
 
     Rectangle {
         width: 300
-        height: 192
+        height: 154
         color: config.bgDefault
-        border.color: config.panelBorder
-        border.width: 1
-        radius: 4
+        border.color: config.buttonBorderFocused
+        border.width: 2
+        radius: 8
         anchors.centerIn: parent
         opacity: config.opacityPanel
 
@@ -221,47 +274,49 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
             }
+        }
+    }
 
-            Row {
-                spacing: 8
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
+    Row {
+        spacing: 8
+        anchors {
+            right: parent.right
+            bottom: parent.bottom
+            margins: 24
+        }
+
+        Loader {
+            id: powerButton
+            sourceComponent: componentButton
+            onLoaded: {
+                item.iconSource = "power.svg"
+                item.isEnabled = Qt.binding(function() { return sddm.canPowerOff && !root.authenticating })
+                item.onAction = function() {
+                    sddm.powerOff()
                 }
+            }
+        }
 
-                Loader {
-                    id: powerButton
-                    sourceComponent: componentButton
-                    onLoaded: {
-                        item.iconSource = "power.svg"
-                        item.isEnabled = Qt.binding(function() { return sddm.canPowerOff && !root.authenticating })
-                        item.onAction = function() {
-                            sddm.powerOff()
-                        }
-                    }
+        Loader {
+            id: rebootButton
+            sourceComponent: componentButton
+            onLoaded: {
+                item.iconSource = "reboot.svg"
+                item.isEnabled = Qt.binding(function() { return sddm.canReboot && !root.authenticating })
+                item.onAction = function() {
+                    sddm.reboot()
                 }
+            }
+        }
 
-                Loader {
-                    id: rebootButton
-                    sourceComponent: componentButton
-                    onLoaded: {
-                        item.iconSource = "reboot.svg"
-                        item.isEnabled = Qt.binding(function() { return sddm.canReboot && !root.authenticating })
-                        item.onAction = function() {
-                            sddm.reboot()
-                        }
-                    }
-                }
-
-                Loader {
-                    id: sleepButton
-                    sourceComponent: componentButton
-                    onLoaded: {
-                        item.iconSource = "sleep.svg"
-                        item.isEnabled = Qt.binding(function() { return sddm.canSuspend && !root.authenticating })
-                        item.onAction = function() {
-                            sddm.suspend()
-                        }
-                    }
+        Loader {
+            id: sleepButton
+            sourceComponent: componentButton
+            onLoaded: {
+                item.iconSource = "sleep.svg"
+                item.isEnabled = Qt.binding(function() { return sddm.canSuspend && !root.authenticating })
+                item.onAction = function() {
+                    sddm.suspend()
                 }
             }
         }

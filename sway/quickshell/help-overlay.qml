@@ -99,20 +99,10 @@ PanelWindow {
         font.bold: true
       }
 
-      Text {
-        id: helpNote
-        width: parent.width
-        text: "Split sets the direction for the next window you open. Move reorders existing windows; with one window, no change is visible. Close Help with Escape before trying these shortcuts."
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 12
-        wrapMode: Text.WordWrap
-      }
-
       ListView {
         id: list
         width: parent.width
-        height: parent.height - helpTitle.height - helpNote.height - 2 * parent.spacing
+        height: parent.height - helpTitle.height - parent.spacing
         model: root.shortcuts
         clip: true
         currentIndex: 0
