@@ -24,7 +24,7 @@ Item {
             required property string file
             required property int index
             Component.onCompleted: {
-                if (file === "sway.desktop") root.sessionIndex = index
+                if (file.split("/").pop() === "sway.desktop") root.sessionIndex = index
             }
         }
     }
@@ -55,6 +55,7 @@ Item {
             font {
                 family: config.Font
                 pixelSize: config.FontSize
+                letterSpacing: isPasswordField ? 2 : 0
                 bold: false
             }
 
@@ -264,7 +265,7 @@ Item {
                 height: 30
                 text: root.sessionIndex < 0 ? "Sway session unavailable"
                     : root.authenticating ? "Signing in…"
-                    : root.loginError || "Sway"
+                    : root.loginError
                 color: root.loginError || root.sessionIndex < 0
                     ? config.errorColor : config.textDefault
                 font.family: config.Font
