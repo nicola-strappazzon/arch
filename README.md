@@ -25,3 +25,7 @@ curl -s strappazzon.me | sh -s sway
 ```
 
 Enjoy!
+
+## Quickshell configuration
+
+The QML components are stored in `sway/quickshell/` and the helper scripts in `sway/scripts/`. The Sway installer downloads them from this repository's `main` branch using `wget` and installs them in `~/.config/quickshell/` and `~/.config/sway/scripts/`, respectively. Publish changes to these files before running the remote installer.
