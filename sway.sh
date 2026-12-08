@@ -258,13 +258,13 @@ function configure_sddm() {
     sleep.svg
   )
 
-  sudo mkdir -p /usr/share/sddm/themes/luna /etc/sddm.conf.d
+  sudo mkdir -p /usr/share/sddm/themes/login /etc/sddm.conf.d
 
   for file in "${files[@]}"; do
-    sudo wget --quiet --output-document="/usr/share/sddm/themes/luna/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/$file"
+    sudo wget --quiet --output-document="/usr/share/sddm/themes/login/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/$file"
   done
 
-  sudo wget --quiet --output-document="/etc/sddm.conf.d/10-luna.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/sddm.conf"
+  sudo wget --quiet --output-document="/etc/sddm.conf.d/10-login.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/sddm.conf"
   sudo systemctl enable sddm.service &> /dev/null
 }
 

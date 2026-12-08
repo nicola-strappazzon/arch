@@ -32,7 +32,7 @@ The QML components are stored in `sway/quickshell/` and the helper scripts in `s
 
 ## Login screen
 
-The installer installs SDDM and the Luna Solarized Dark theme from `sway/sddm/`, then enables SDDM for the next boot. The theme starts the Sway session and requires a username and password. To preview it on Arch without starting the login service, run:
+The installer installs SDDM and the Login Solarized Dark theme from `sway/sddm/`, then enables SDDM for the next boot. The theme starts the Sway session and requires a username and password. To preview it on Arch without starting the login service, run:
 
 ```bash
 sddm-greeter-qt6 --test-mode --theme ./sway/sddm
