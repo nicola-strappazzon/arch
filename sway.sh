@@ -7,7 +7,7 @@ function main() {
   configure_keyremap
   configure_touchpad
   configure_dark_mode
-  configure_quickshell || return 1
+  configure_quickshell
   configure_terminal
   configure_applications
   configure_background
