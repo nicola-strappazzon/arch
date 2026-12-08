@@ -496,7 +496,7 @@ function configure_background() {
   echo "==> Configure background."
 
   mkdir -p "${HOME}/Pictures/"
-  wget --quiet --output-document="${HOME}/Pictures/wallpaper.jpg" "https://raw.githubusercontent.com/nicola-strappazzon/arch/refs/heads/main/wallpaper/apple-grass-blades.jpg"
+  wget --quiet --output-document="${HOME}/Pictures/wallpaper.jpg" "https://raw.githubusercontent.com/nicola-strappazzon/arch/refs/heads/main/sway/wallpaper/apple-grass-blades.jpg"
 }
 
 function configure_quickshell() {
