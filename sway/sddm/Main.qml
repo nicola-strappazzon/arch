@@ -55,7 +55,7 @@ Item {
             font {
                 family: config.Font
                 pixelSize: config.FontSize
-                letterSpacing: isPasswordField ? 2 : 0
+                letterSpacing: isPasswordField && text.length > 0 ? 2 : 0
                 bold: false
             }
 
@@ -119,70 +119,17 @@ Item {
             }
 
             background: Rectangle {
-                id: componentButtonBackground
-                gradient: Gradient {
-                    GradientStop { id: componentButtonGradientStop0; position: 0.0; color: config.buttonBgNormal }
-                    GradientStop { id: componentButtonGradientStop1; position: 1.0; color: config.buttonBgNormal }
-                }
-                border.color: config.buttonBorderNormal
+                color: componentButton.down ? config.buttonBgPressed
+                    : componentButton.hovered || componentButton.activeFocus
+                    ? config.buttonBgHovered : config.buttonBgNormal
+                border.color: componentButton.down ? config.buttonBorderPressed
+                    : componentButton.activeFocus ? config.buttonBorderFocused
+                    : componentButton.hovered ? config.buttonBorderHovered
+                    : config.buttonBorderNormal
                 border.width: 1
                 radius: 2
-                opacity: config.opacityDefault
+                opacity: componentButton.enabled ? 1 : 0.5
             }
-
-            states: [
-                State {
-                    name: "pressed"
-                    when: componentButton.down
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.buttonBorderPressed
-                        opacity: 1
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop0
-                        color: config.buttonBgPressed
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop1
-                        color: config.buttonBgPressed
-                    }
-                },
-                State {
-                    name: "hovered"
-                    when: componentButton.hovered
-                    PropertyChanges {
-                        target: componentButtonGradientStop0
-                        color: config.buttonBgHovered0
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop1
-                        color: config.buttonBgHovered1
-                    }
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.lineeditBorderHovered
-                    }
-                },
-                State {
-                    name: "focused"
-                    when: componentButton.activeFocus
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.lineeditBorderFocused
-                    }
-                },
-                State {
-                    name: "enabled"
-                    when: componentButton.enabled
-                    PropertyChanges {
-                        target: componentButtonBackground
-                    }
-                    PropertyChanges {
-                        target: componentButtonBackground
-                    }
-                }
-            ]
 
             onClicked: {
                 if (onAction) {
@@ -203,9 +150,9 @@ Item {
         width: 300
         height: 192
         color: config.bgDefault
-        border.color: config.buttonBorderFocused
-        border.width: 2
-        radius: 8
+        border.color: config.panelBorder
+        border.width: 1
+        radius: 4
         anchors.centerIn: parent
         opacity: config.opacityPanel
 
