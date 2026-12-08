@@ -64,6 +64,7 @@ function install_fonts() {
     ttf-dejavu \
     ttf-fira-code \
     ttf-hack \
+    ttf-hack-nerd \
     ttf-jetbrains-mono \
     ttf-jetbrains-mono-nerd \
     ttf-liberation \
