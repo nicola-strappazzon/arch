@@ -111,6 +111,13 @@ Item {
       implicitHeight: 28
       color: "#002b36"
 
+      Rectangle {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 1
+        color: "#001f27"
+        z: 1
+      }
+
       Row {
         anchors.left: parent.left
         anchors.leftMargin: 10

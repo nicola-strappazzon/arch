@@ -29,3 +29,11 @@ Enjoy!
 ## Quickshell configuration
 
 The QML components are stored in `sway/quickshell/` and the helper scripts in `sway/scripts/`. The Sway installer downloads them from this repository's `main` branch using `wget` and installs them in `~/.config/quickshell/` and `~/.config/sway/scripts/`, respectively. Publish changes to these files before running the remote installer.
+
+## Login screen
+
+The installer installs SDDM and the Luna Solarized Dark theme from `sway/sddm/`, then enables SDDM for the next boot. The theme starts the Sway session and requires a username and password. To preview it on Arch without starting the login service, run:
+
+```bash
+sddm-greeter-qt6 --test-mode --theme ./sway/sddm
+```
