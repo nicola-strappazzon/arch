@@ -568,6 +568,7 @@ KbdInteractiveAuthentication no
 PermitEmptyPasswords no
 PubkeyAuthentication yes
 AuthenticationMethods publickey
+PubkeyAcceptedAlgorithms ssh-ed25519
 AllowUsers ${USERNAME}
 MaxAuthTries 3
 LoginGraceTime 20
