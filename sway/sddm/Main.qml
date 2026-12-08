@@ -48,7 +48,10 @@ Item {
             renderType: Text.NativeRendering
             horizontalAlignment: Text.AlignHLeft
             width: fieldWidth
-            height: 30
+            height: 38
+            leftPadding: 10
+            rightPadding: 10
+            verticalAlignment: TextInput.AlignVCenter
             color: config.textDefault
             readOnly: root.authenticating
 
@@ -60,37 +63,14 @@ Item {
             }
 
             background: Rectangle {
-                id: componentTextFieldBackground
                 color: config.lineeditBgNormal
-                border.color: config.lineeditBorderNormal
-                border.width: 1
-                radius: 2
-                opacity: config.opacityDefault
+                radius: 6
             }
 
             palette {
                 highlight: config.selectionBackground
                 highlightedText: config.selectionText
             }
-
-            states: [
-                State {
-                    name: "hovered"
-                    when: componentTextField.hovered
-                    PropertyChanges {
-                        target: componentTextFieldBackground
-                        border.color: config.lineeditBorderHovered
-                    }
-                },
-                State {
-                    name: "focused"
-                    when: componentTextField.activeFocus
-                    PropertyChanges {
-                        target: componentTextFieldBackground
-                        border.color: config.lineeditBorderFocused
-                    }
-                }
-            ]
 
             onAccepted: {
                 if (onAction) {
@@ -115,74 +95,17 @@ Item {
             hoverEnabled: true
             icon {
                 source: iconSource
-                color: config.textDefault
+                color: componentButton.down ? config.selectionText
+                    : componentButton.hovered ? config.textHighlight : config.textDefault
             }
 
             background: Rectangle {
-                id: componentButtonBackground
-                gradient: Gradient {
-                    GradientStop { id: componentButtonGradientStop0; position: 0.0; color: config.buttonBgNormal }
-                    GradientStop { id: componentButtonGradientStop1; position: 1.0; color: config.buttonBgNormal }
-                }
-                border.color: config.buttonBorderNormal
-                border.width: 1
-                radius: 2
-                opacity: config.opacityDefault
+                color: componentButton.down ? config.buttonBgPressed : config.buttonBgNormal
+                border.color: config.buttonBorderFocused
+                border.width: componentButton.activeFocus ? 1 : 0
+                radius: 6
+                opacity: componentButton.enabled ? 1 : 0.5
             }
-
-            states: [
-                State {
-                    name: "pressed"
-                    when: componentButton.down
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.buttonBorderPressed
-                        opacity: 1
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop0
-                        color: config.buttonBgPressed
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop1
-                        color: config.buttonBgPressed
-                    }
-                },
-                State {
-                    name: "hovered"
-                    when: componentButton.hovered
-                    PropertyChanges {
-                        target: componentButtonGradientStop0
-                        color: config.buttonBgHovered0
-                    }
-                    PropertyChanges {
-                        target: componentButtonGradientStop1
-                        color: config.buttonBgHovered1
-                    }
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.lineeditBorderHovered
-                    }
-                },
-                State {
-                    name: "focused"
-                    when: componentButton.activeFocus
-                    PropertyChanges {
-                        target: componentButtonBackground
-                        border.color: config.lineeditBorderFocused
-                    }
-                },
-                State {
-                    name: "enabled"
-                    when: componentButton.enabled
-                    PropertyChanges {
-                        target: componentButtonBackground
-                    }
-                    PropertyChanges {
-                        target: componentButtonBackground
-                    }
-                }
-            ]
 
             onClicked: {
                 if (onAction) {
@@ -210,14 +133,13 @@ Item {
         opacity: config.opacityPanel
 
         Column {
-            spacing: 8
-            anchors {
-                verticalCenter: parent.verticalCenter
-                horizontalCenter: parent.horizontalCenter
-            }
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 10
 
             Loader {
                 id: usernameInput
+                width: parent.width
                 sourceComponent: componentTextField
                 onLoaded: {
                     item.placeholder = "username"
@@ -228,13 +150,14 @@ Item {
             }
 
             Row {
-                spacing: 8
+                width: parent.width
+                spacing: 10
 
                 Loader {
                     id: passwordInput
+                    width: parent.width - loginButton.width - parent.spacing
                     sourceComponent: componentTextField
                     onLoaded: {
-                        item.width = 162
                         item.placeholder = "password"
                         item.isPasswordField = true
                         item.onAction = function() {
@@ -245,6 +168,8 @@ Item {
 
                 Loader {
                     id: loginButton
+                    width: 38
+                    height: 38
                     sourceComponent: componentButton
                     onLoaded: {
                         item.iconSource = "login.svg"
