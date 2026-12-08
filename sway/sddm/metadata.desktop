@@ -2,12 +2,11 @@
 Author      = Nicola Strappazzon
 ConfigFile  = theme.conf
 Copyright   = (c) 2024, Nicola Strappazzon
-Description = Login Solarized Dark theme for SDDM
+Description = Login
 License     = MIT
 MainScript  = Main.qml
 Name        = Login
 QtVersion   = 6
-# Screenshot  = preview.png
 Theme-API   = 2.0
 Theme-Id    = login
 Type        = sddm-theme
