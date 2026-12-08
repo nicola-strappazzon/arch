@@ -12,7 +12,6 @@ function main() {
   configure_applications
   configure_background
   configure_notification
-  configure_calendar
   finish
 }
 
