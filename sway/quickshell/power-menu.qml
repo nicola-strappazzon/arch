@@ -7,7 +7,7 @@ PanelWindow {
   id: root
   property bool opened: false
   readonly property var actions: [
-    { "label": "Lock",       "icon": "󰌾", "command": ["swaylock", "-f", "-c", "002b36"] },
+    { "label": "Lock",       "icon": "󰌾", "command": ["swaylock", "-f"] },
     { "label": "Suspend",    "icon": "󰤄", "command": ["systemctl", "suspend"] },
     { "label": "Hibernate",  "icon": "󰋊", "command": ["systemctl", "hibernate"] },
     { "label": "Log out",    "icon": "󰍃", "command": ["swaymsg", "exit"] },

@@ -4,6 +4,7 @@ function main() {
   install_packages
   install_fonts
   configure_sway
+  configure_swaylock
   configure_keyremap
   configure_touchpad
   configure_dark_mode
@@ -80,6 +81,13 @@ function configure_sway() {
 
   wget --quiet --output-document="$HOME/.config/sway/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/config"
 
+}
+
+function configure_swaylock() {
+  echo "==> Configure swaylock."
+
+  mkdir -p "$HOME"/.config/swaylock/
+  wget --quiet --output-document="$HOME/.config/swaylock/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/swaylock.conf"
 }
 
 function configure_keyremap() {
