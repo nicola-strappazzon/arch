@@ -1,0 +1,6 @@
+schema_version = 1
+
+[browser]
+color_scheme = "dark"
+terminal_command = "foot"
+use_ssd = true

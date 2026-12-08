@@ -10,6 +10,7 @@ function main() {
   configure_dark_mode
   configure_quickshell
   configure_terminal
+  configure_file_manager
   configure_applications
   configure_background
   configure_notification
@@ -40,8 +41,7 @@ function install_packages() {
     xdg-user-dirs          `# user directory setup` \
     zathura                `# document viewer` \
     zathura-pdf-mupdf      `# Zathura PDF support` \
-    nautilus               `# file manager` \
-    nautilus-python        `# Nautilus Python extensions` \
+    luciole                `# file manager` \
     breeze                 `# dark theme for KDE/Qt applications` \
     imv                    `# image viewer` \
     mpv-mpris              `# MPV media integration` \
@@ -140,6 +140,15 @@ function configure_terminal() {
   wget --quiet --output-document="$HOME/.config/foot/foot.ini" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/foot.ini"
 }
 
+function configure_file_manager() {
+  echo "==> Configure Luciole."
+
+  mkdir -p "$HOME"/.config/luciole "$HOME"/.local/share/dbus-1/services
+  wget --quiet --output-document="$HOME/.config/luciole/config.toml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/config.toml"
+  wget --quiet --output-document="$HOME/.config/luciole/colors.toml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/colors.toml"
+  wget --quiet --output-document="$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/org.freedesktop.FileManager1.service"
+}
+
 function rename_application() {
   local source="/usr/share/applications/$1"
   local target="$HOME/.local/share/applications/$1"
@@ -167,6 +176,7 @@ function configure_applications() {
     links.desktop
     lstopo.desktop
     nautilus-autorun-software.desktop
+    org.gnome.Nautilus.desktop
     org.gnupg.pinentry-qt.desktop
     org.pulseaudio.pavucontrol.desktop
     org.pwmt.zathura.desktop
@@ -188,7 +198,7 @@ function configure_applications() {
   done
 
   rename_application chromium.desktop "Web Browser"
-  rename_application org.gnome.Nautilus.desktop "File Broser"
+  rename_application dev.noctalia.luciole.desktop "File Broser"
   rename_application foot.desktop "Terminal"
   rename_application mpv.desktop "Video Player"
 
@@ -197,6 +207,7 @@ function configure_applications() {
   env -u BROWSER xdg-settings set default-web-browser chromium.desktop
 
   xdg-mime default org.pwmt.zathura-pdf-mupdf.desktop application/pdf
+  xdg-mime default dev.noctalia.luciole.desktop inode/directory
   local image_types
   IFS=';' read -ra image_types < <(sed -n 's/^MimeType=//p' /usr/share/applications/imv.desktop)
   xdg-mime default imv.desktop "${image_types[@]}"
