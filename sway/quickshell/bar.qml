@@ -352,18 +352,6 @@ Item {
         }
 
         Text {
-          text: "󰌌"
-          color: "#839496"
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 16
-          transform: Translate { y: 3 }
-          MouseArea {
-            anchors.fill: parent
-            onClicked: Quickshell.execDetached(["qs", "ipc", "call", "help", "toggle"])
-          }
-        }
-
-        Text {
           text: "⏻"
           color: "#dc322f"
           font.pixelSize: 18

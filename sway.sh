@@ -243,11 +243,12 @@ function configure_quickshell() {
     shell.qml
     bar.qml
     launcher.qml
+    Applications.qml
+    Help.qml
     emoji-picker.qml
     LevelTooltip.qml
     network.qml
     calendar.qml
-    help-overlay.qml
     power-menu.qml
     polkit.qml
   )

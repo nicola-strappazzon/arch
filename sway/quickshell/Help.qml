@@ -1,15 +1,14 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 
-PanelWindow {
+Item {
   id: root
-  property bool opened: false
+  implicitHeight: 520
+  signal dismissed()
   readonly property var shortcuts: [
     { "key": "Super+Return",          "description": "Open terminal" },
-    { "key": "Super+Space / F3 / F4", "description": "Application launcher" },
-    { "key": "F1",                    "description": "Show this help" },
+    { "key": "Super+Space / F3 / F4", "description": "Launcher: Applications" },
+    { "key": "F1",                    "description": "Launcher: Help" },
+    { "key": "Ctrl+Tab / Ctrl+Shift+Tab", "description": "Next / previous Launcher tab" },
     { "key": "Super+.",               "description": "Emoji selector" },
     { "key": "Super+Shift+E",         "description": "Session and power menu" },
     { "key": "Super+Shift+Q",         "description": "Close window" },
@@ -48,102 +47,55 @@ PanelWindow {
     { "key": "Media next/previous",   "description": "Change media track" }
   ]
 
-  visible: opened
-  anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99002b36"
-  exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-  function toggle() {
-    opened = !opened
-    if (opened) Qt.callLater(function() { keys.forceActiveFocus() })
+  function activate() {
+    list.currentIndex = 0
+    list.positionViewAtBeginning()
+    Qt.callLater(function() { list.forceActiveFocus() })
   }
 
-  IpcHandler {
-    target: "help"
-    function toggle(): void { root.toggle() }
-  }
+  ListView {
+    id: list
+    anchors.fill: parent
+    model: root.shortcuts
+    clip: true
+    currentIndex: 0
+    boundsBehavior: Flickable.StopAtBounds
+    keyNavigationWraps: false
+    Keys.onEscapePressed: root.dismissed()
 
-  MouseArea { anchors.fill: parent; onClicked: root.opened = false }
-
-  Rectangle {
-    width: Math.min(620, root.width - 40)
-    height: Math.min(650, root.height - 80)
-    anchors.centerIn: parent
-    color: "#002b36"
-    border.color: "#268bd2"
-    border.width: 2
-    radius: 8
-
-    MouseArea { anchors.fill: parent; onClicked: function(mouse) { mouse.accepted = true } }
-
-    Item {
-      id: keys
-      anchors.fill: parent
-      focus: true
-      Keys.onEscapePressed: root.opened = false
-      Keys.onUpPressed: list.currentIndex = Math.max(0, list.currentIndex - 1)
-      Keys.onDownPressed: list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1)
-    }
-
-    Column {
-      anchors.fill: parent
-      anchors.margins: 16
-      spacing: 12
+    delegate: Rectangle {
+      required property int index
+      required property var modelData
+      width: list.width
+      height: Math.max(34, keyLabel.implicitHeight + 12, description.implicitHeight + 12)
+      color: ListView.isCurrentItem ? "#073642" : "transparent"
+      radius: 4
 
       Text {
-        id: helpTitle
-        text: "Keyboard shortcuts"
+        id: keyLabel
+        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+        width: Math.floor(parent.width * 0.44) - 20
+        text: modelData.key
+        wrapMode: Text.Wrap
         color: "#268bd2"
         font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 18
-        font.bold: true
+        font.pixelSize: 13
       }
 
-      ListView {
-        id: list
-        width: parent.width
-        height: parent.height - helpTitle.height - parent.spacing
-        model: root.shortcuts
-        clip: true
-        currentIndex: 0
+      Text {
+        id: description
+        anchors { left: parent.left; leftMargin: Math.floor(parent.width * 0.44); right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        text: modelData.description
+        wrapMode: Text.Wrap
+        color: "#839496"
+        font.family: "JetBrainsMono Nerd Font"
+        font.pixelSize: 13
+      }
 
-        delegate: Rectangle {
-          required property int index
-          required property var modelData
-          width: list.width
-          height: 34
-          color: ListView.isCurrentItem ? "#073642" : "transparent"
-          radius: 4
-
-          Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            width: 230
-            text: modelData.key
-            color: "#268bd2"
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 13
-          }
-
-          Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 250
-            anchors.verticalCenter: parent.verticalCenter
-            text: modelData.description
-            color: "#839496"
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 13
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onEntered: list.currentIndex = index
-          }
-        }
+      MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        onEntered: list.currentIndex = index
       }
     }
   }

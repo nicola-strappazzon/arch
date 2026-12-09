@@ -6,10 +6,11 @@ import Quickshell.Wayland
 PanelWindow {
   id: root
   property bool opened: false
-  property var entries: []
-  readonly property int visibleRows: Math.max(4, Math.min(7, entries.length))
-  readonly property int rowHeight: 38
-  readonly property int rowSpacing: 3
+  property int activeTab: 0
+  readonly property var tabs: [
+    { "id": "applications", "label": "Applications", "source": "Applications.qml" },
+    { "id": "help", "label": "Help", "source": "Help.qml" }
+  ]
 
   visible: opened
   anchors { top: true; bottom: true; left: true; right: true }
@@ -18,59 +19,39 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-  function rebuild() {
-    var query = search.text.toLowerCase()
-    var values = DesktopEntries.applications.values || []
-    var matches = []
-    for (var i = 0; i < values.length; ++i) {
-      var entry = values[i]
-      if (entry.runInTerminal) continue
-      var name = String(entry.name || entry.id || "")
-      if (!query || name.toLowerCase().indexOf(query) >= 0)
-        matches.push({ "name": name, "id": String(entry.id || "") })
-    }
-    matches.sort(function(a, b) { return a.name.localeCompare(b.name) })
-    entries = matches
-    apps.currentIndex = entries.length ? 0 : -1
-    apps.positionViewAtBeginning()
+  function selectTab(index) {
+    if (index < 0 || index >= tabs.length) return
+    var unchanged = activeTab === index
+    activeTab = index
+    if (unchanged && content.item && opened) content.item.activate()
   }
 
-  function openOverlay() {
+  function openTab(tab) {
+    var index = tabs.findIndex(function(entry) { return entry.id === tab })
+    if (index < 0) return
     opened = true
-    search.text = ""
-    rebuild()
-    Qt.callLater(function() { search.forceActiveFocus() })
+    selectTab(index)
   }
 
   function hide() { opened = false }
-  function toggle() { opened ? hide() : openOverlay() }
 
-  function launch(index) {
-    if (index < 0 || index >= entries.length) return
-    var id = entries[index].id
-    hide()
-    Quickshell.execDetached(["gtk-launch", id + ".desktop"])
-  }
-
-  Connections {
-    target: DesktopEntries.applications
-    function onValuesChanged() {
-      if (root.opened) root.rebuild()
-    }
+  function toggleTab(tab) {
+    if (opened && tabs[activeTab].id === tab) hide()
+    else openTab(tab)
   }
 
   IpcHandler {
     target: "launcher"
-    function toggle(): void { root.toggle() }
+    function toggle(): void { root.toggleTab("applications") }
+    function activate(tab: string): void { root.toggleTab(tab) }
   }
 
   MouseArea { anchors.fill: parent; onClicked: root.hide() }
 
   Rectangle {
-    width: Math.min(560, root.width - 40)
-    // Margins, search field and spacing, followed by 4 to 7 result rows.
-    height: Math.min(28 + 38 + 10 + root.visibleRows * root.rowHeight
-      + (root.visibleRows - 1) * root.rowSpacing, root.height - 80)
+    id: dialog
+    width: Math.min(760, root.width - 40)
+    height: Math.min(28 + header.height + 14 + (content.item ? content.item.implicitHeight : 0), root.height - 80)
     anchors.centerIn: parent
     color: "#002b36"
     border.color: "#268bd2"
@@ -79,63 +60,78 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: function(mouse) { mouse.accepted = true } }
 
-    Column {
+    FocusScope {
       anchors.fill: parent
       anchors.margins: 14
-      spacing: 10
-
-      TextInput {
-        id: search
-        width: parent.width
-        height: 38
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 16
-        leftPadding: 10
-        verticalAlignment: TextInput.AlignVCenter
-        onTextChanged: root.rebuild()
-        Keys.onEscapePressed: root.hide()
-        Keys.onDownPressed: apps.currentIndex = Math.min(apps.count - 1, apps.currentIndex + 1)
-        Keys.onUpPressed: apps.currentIndex = Math.max(0, apps.currentIndex - 1)
-        Keys.onReturnPressed: root.launch(apps.currentIndex)
-
-        Rectangle { anchors.fill: parent; z: -1; color: "#073642"; radius: 6 }
+      focus: true
+      Keys.onEscapePressed: root.hide()
+      Keys.onPressed: function(event) {
+        if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && (event.modifiers & Qt.ControlModifier)) {
+          var step = event.modifiers & Qt.ShiftModifier ? -1 : 1
+          root.selectTab((root.activeTab + step + root.tabs.length) % root.tabs.length)
+          event.accepted = true
+        }
       }
 
-      ListView {
-        id: apps
-        width: parent.width
-        height: parent.height - search.height - parent.spacing
-        model: root.entries
-        clip: true
-        spacing: root.rowSpacing
-        boundsBehavior: Flickable.StopAtBounds
+      Item {
+        id: header
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 34
 
-        delegate: Rectangle {
-          required property int index
-          required property var modelData
-          width: apps.width
-          height: root.rowHeight
-          radius: 4
-          color: ListView.isCurrentItem ? "#073642" : "transparent"
+        Text {
+          anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+          text: "Launcher"
+          color: "#268bd2"
+          font.family: "JetBrainsMono Nerd Font"
+          font.pixelSize: 16
+        }
 
-          Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            text: modelData.name
-            color: "#839496"
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 14
-          }
+        Row {
+          anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+          spacing: 8
 
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onEntered: apps.currentIndex = index
-            onClicked: root.launch(index)
+          Repeater {
+            model: root.tabs
+            delegate: Rectangle {
+              required property int index
+              required property var modelData
+              width: tabLabel.implicitWidth + 24
+              height: header.height
+              radius: 5
+              color: root.activeTab === index ? "#073642" : "transparent"
+
+              Text {
+                id: tabLabel
+                anchors.centerIn: parent
+                text: modelData.label
+                color: root.activeTab === index ? "#268bd2" : "#839496"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 14
+              }
+
+              Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 }
+                height: 2
+                visible: root.activeTab === index
+                color: "#268bd2"
+              }
+
+              MouseArea { anchors.fill: parent; onClicked: root.selectTab(index) }
+            }
           }
         }
+      }
+
+      Loader {
+        id: content
+        anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 14; bottom: parent.bottom }
+        source: root.tabs[root.activeTab].source
+        onLoaded: if (root.opened) item.activate()
+      }
+
+      Connections {
+        target: content.item
+        function onDismissed() { root.hide() }
       }
     }
   }
