@@ -16,6 +16,8 @@ PanelWindow {
     { "key": "Super+Shift+C",         "description": "Reload Sway" },
     { "key": "Super+H/J/K/L",         "description": "Move focus with Vim keys" },
     { "key": "Super+Arrow keys",      "description": "Move focus" },
+    { "key": "Super+Tab / Super+Shift+Tab", "description": "Next / previous window globally" },
+    { "key": "Super+` / Super+Shift+`", "description": "Next / previous window of same app" },
     { "key": "Super+Shift+H/J/K/L",   "description": "Reorder windows in this workspace" },
     { "key": "Super+Shift+Arrows",    "description": "Reorder windows in this workspace" },
     { "key": "Super+[1-0]",           "description": "Go to workspace" },

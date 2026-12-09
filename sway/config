@@ -60,6 +60,12 @@ exec swayidle -w \
 #
 # Moving around:
 #
+    # Cycle through windows across workspaces
+    bindsym --to-code $mod+Tab exec ~/.config/sway/scripts/window-cycle.sh all next
+    bindsym --to-code $mod+Shift+Tab exec ~/.config/sway/scripts/window-cycle.sh all prev
+    bindsym --to-code $mod+grave exec ~/.config/sway/scripts/window-cycle.sh app next
+    bindsym --to-code $mod+Shift+grave exec ~/.config/sway/scripts/window-cycle.sh app prev
+
     # Move your focus around
     bindsym $mod+$left focus left
     bindsym $mod+$down focus down

@@ -242,6 +242,7 @@ function configure_quickshell() {
     quickshell.sh
     mic-mute.sh
     mako.sh
+    window-cycle.sh
   )
 
   mkdir -p "$HOME"/.config/quickshell "$HOME"/.config/sway/scripts
