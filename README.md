@@ -37,3 +37,7 @@ The installer installs SDDM and the Login Solarized Dark theme from `sway/sddm/`
 ```bash
 sddm-greeter-qt6 --test-mode --theme ./sway/sddm
 ```
+
+## Battery management
+
+`sway/power/` contains battery notifications at 20% and 10%, UPower protection at 5% (hybrid sleep, with hibernation or power-off as supported by UPower), and the lid policy. Closing the lid suspends the laptop, except when docked or using an external display. The lid policy takes effect after reboot. Sway locks before sleep and powers the displays on after resume.

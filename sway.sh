@@ -14,6 +14,7 @@ function main() {
   configure_applications
   configure_background
   configure_notification
+  configure_power_management
   configure_sddm
   finish
 }
@@ -23,6 +24,8 @@ function install_packages() {
   sudo pacman -S --noconfirm --needed \
     foot                   `# terminal emulator` \
     brightnessctl          `# brightness control` \
+    batsignal              `# battery notifications` \
+    upower                 `# critical battery protection` \
     chromium               `# web browser` \
     grim                   `# screenshot tool` \
     lxqt-policykit         `# authentication agent` \
@@ -264,6 +267,20 @@ function configure_notification() {
 
   mkdir -p "$HOME"/.config/mako/
   wget --quiet --output-document="$HOME/.config/mako/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/mako.conf"
+}
+
+function configure_power_management() {
+  echo "==> Configure power management."
+
+  mkdir -p "$HOME"/.config
+  wget --quiet --output-document="$HOME/.config/batsignal" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/power/batsignal.conf"
+
+  sudo mkdir -p /etc/UPower /etc/systemd/logind.conf.d
+  sudo wget --quiet --output-document="/etc/UPower/UPower.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/power/UPower.conf"
+  sudo wget --quiet --output-document="/etc/systemd/logind.conf.d/60-battery.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/power/logind.conf"
+  sudo systemctl enable upower.service &> /dev/null
+  sudo systemctl restart upower.service
+  # logind reads the lid policy on the next boot.
 }
 
 function configure_sddm() {
