@@ -7,12 +7,12 @@ PanelWindow {
   id: root
   property bool opened: false
   readonly property var actions: [
-    { "label": "Lock",       "icon": "󰌾", "command": [Quickshell.env("HOME") + "/.config/sway/scripts/lock.sh"] },
-    { "label": "Suspend",    "icon": "󰤄", "command": ["systemctl", "suspend"] },
-    { "label": "Hibernate",  "icon": "󰋊", "command": ["systemctl", "hibernate"] },
-    { "label": "Log out",    "icon": "󰍃", "command": ["swaymsg", "exit"] },
-    { "label": "Restart",    "icon": "󰜉", "command": ["systemctl", "reboot"] },
-    { "label": "Shut down",  "icon": "󰐥", "command": ["systemctl", "poweroff"] }
+    { "label": "Lock",       "key": "l", "icon": "󰌾", "command": [Quickshell.env("HOME") + "/.config/sway/scripts/lock.sh"] },
+    { "label": "Suspend",    "key": "s", "icon": "󰤄", "command": ["systemctl", "suspend"] },
+    { "label": "Hibernate",  "key": "h", "icon": "󰋊", "command": ["systemctl", "hibernate"] },
+    { "label": "Log out",    "key": "o", "icon": "󰍃", "command": ["swaymsg", "exit"] },
+    { "label": "Restart",    "key": "r", "icon": "󰜉", "command": ["systemctl", "reboot"] },
+    { "label": "Shut down",  "key": "d", "icon": "󰐥", "command": ["systemctl", "poweroff"] }
   ]
 
   visible: opened
@@ -34,6 +34,15 @@ PanelWindow {
     Quickshell.execDetached(command)
   }
 
+  function shortcutIndex(text) {
+    return actions.findIndex(function(action) { return action.key === text.toLowerCase() })
+  }
+
+  function shortcutLabel(action) {
+    var index = action.label.toLowerCase().indexOf(action.key)
+    return action.label.slice(0, index) + "<u>" + action.label[index] + "</u>" + action.label.slice(index + 1)
+  }
+
   IpcHandler {
     target: "power"
     function toggle(): void { root.toggle() }
@@ -42,7 +51,7 @@ PanelWindow {
   MouseArea { anchors.fill: parent; onClicked: root.opened = false }
 
   Rectangle {
-    width: 723
+    width: actionsView.count * 110 + (actionsView.count - 1) * actionsView.spacing + 32
     height: 128
     anchors.centerIn: parent
     color: "#002b36"
@@ -60,13 +69,25 @@ PanelWindow {
       Keys.onLeftPressed: actionsView.currentIndex = Math.max(0, actionsView.currentIndex - 1)
       Keys.onRightPressed: actionsView.currentIndex = Math.min(actionsView.count - 1, actionsView.currentIndex + 1)
       Keys.onReturnPressed: root.run(actionsView.currentIndex)
+      Keys.onEnterPressed: root.run(actionsView.currentIndex)
+      Keys.onPressed: function(event) {
+        if (event.isAutoRepeat || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
+        var index = root.shortcutIndex(event.text)
+        if (index >= 0) {
+          event.accepted = true
+          root.run(index)
+        }
+      }
     }
 
     ListView {
       id: actionsView
       anchors.fill: parent
-      anchors.margins: 12
+      anchors.margins: 16
       orientation: ListView.Horizontal
+      interactive: false
+      boundsBehavior: Flickable.StopAtBounds
+      highlightMoveDuration: 0
       model: root.actions
       spacing: 8
       currentIndex: 0
@@ -91,7 +112,8 @@ PanelWindow {
           }
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: modelData.label
+            text: root.shortcutLabel(modelData)
+            textFormat: Text.RichText
             color: "#839496"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
