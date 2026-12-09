@@ -7,6 +7,7 @@ function main() {
   install_packages
   install_fonts
   configure_sway
+  configure_caffeinate
   configure_swaylock
   configure_keyremap
   configure_touchpad
@@ -91,6 +92,12 @@ function configure_sway() {
 
   wget --quiet --output-document="$HOME/.config/sway/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/config"
 
+}
+
+function configure_caffeinate() {
+  echo "==> Configure caffeinate."
+
+  sudo wget --quiet --output-document="/etc/profile.d/caffeinate.sh" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/scripts/caffeinate.sh"
 }
 
 function configure_swaylock() {
