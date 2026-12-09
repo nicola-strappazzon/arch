@@ -50,6 +50,7 @@ function install_packages() {
     keyd                   `# key remap` \
     sddm                   `# graphical login manager` \
     qt6-svg                `# SDDM theme icons` \
+    vulkan-intel           `# Intel Vulkan driver for Zed` \
     zed                    `# code editor` \
   &> /dev/null
 }
