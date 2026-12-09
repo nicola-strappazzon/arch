@@ -230,6 +230,9 @@ exec_always ~/.config/sway/scripts/quickshell.sh
 # notification
 exec_always ~/.config/sway/scripts/mako.sh
 
+# graphical authentication prompts
+exec /usr/bin/lxqt-policykit-agent
+
 # mute microphone on session startup
 exec ~/.config/sway/scripts/mic-mute.sh
 
