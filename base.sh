@@ -294,7 +294,7 @@ case $- in
     *i*)
         if command -v lsd >/dev/null 2>&1; then
             alias ll='lsd -laS --color=auto'
-            alias l='lsd -lahS --color=auto'
+            alias l='lsd -lhS --color=auto'
         fi
         ;;
 esac
