@@ -23,5 +23,6 @@ caffeinate() (
 
     swaymsg "[con_id=$window_id] inhibit_idle open" > /dev/null
     echo "Keeping the session awake and unlocked. Press Ctrl+C to stop."
-    systemd-inhibit --what=sleep --mode=block --why="caffeinate" sleep infinity
+    systemd-inhibit --what=sleep --mode=block --why="caffeinate" \
+        bash -c 'trap "exit 0" INT; sleep infinity'
 )
