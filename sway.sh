@@ -47,6 +47,8 @@ function install_packages() {
     zathura                `# document viewer` \
     zathura-pdf-mupdf      `# Zathura PDF support` \
     luciole                `# file manager` \
+    gvfs                   `# trash and remote folders` \
+    gvfs-smb               `# SMB network shares` \
     breeze                 `# dark theme for KDE/Qt applications` \
     imv                    `# image viewer` \
     mpv-mpris              `# MPV media integration` \
