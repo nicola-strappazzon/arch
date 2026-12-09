@@ -93,6 +93,11 @@ function configure_swaylock() {
 
   mkdir -p "$HOME"/.config/swaylock/
   wget --quiet --output-document="$HOME/.config/swaylock/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/swaylock.conf"
+
+  mkdir -p "$HOME"/.icons/arch-hidden/cursors
+  wget --quiet --output-document="$HOME/.icons/arch-hidden/index.theme" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/cursor/index.theme"
+  wget --quiet --output-document="$HOME/.icons/arch-hidden/cursors/default" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/cursor/default"
+  ln -sf default "$HOME"/.icons/arch-hidden/cursors/left_ptr
 }
 
 function configure_keyremap() {
@@ -248,6 +253,7 @@ function configure_quickshell() {
     mic-mute.sh
     mako.sh
     window-cycle.sh
+    lock.sh
   )
 
   mkdir -p "$HOME"/.config/quickshell "$HOME"/.config/sway/scripts
