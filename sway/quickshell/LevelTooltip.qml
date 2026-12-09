@@ -10,7 +10,14 @@ PanelWindow {
   property string detail: ""
   property bool hovered: false
   property bool opened: false
+  property int hideDelay: 1800
   readonly property real percentage: Math.max(0, Math.min(100, value))
+  property real displayedPercentage: percentage
+
+  Behavior on displayedPercentage {
+    enabled: root.opened
+    NumberAnimation { id: percentageAnimation; duration: 140; easing.type: Easing.OutCubic }
+  }
 
   visible: opened
   anchors { top: true; right: true }
@@ -23,6 +30,7 @@ PanelWindow {
   mask: Region {}
 
   function show() {
+    if (!opened) percentageAnimation.complete()
     opened = true
     hideTimer.restart()
   }
@@ -40,7 +48,7 @@ PanelWindow {
 
   Timer {
     id: hideTimer
-    interval: 1800
+    interval: root.hideDelay
     onTriggered: if (!root.hovered) root.opened = false
   }
 
@@ -84,11 +92,10 @@ PanelWindow {
         color: "#073642"
 
         Rectangle {
-          width: parent.width * root.percentage / 100
+          width: parent.width * root.displayedPercentage / 100
           height: parent.height
           radius: 3
           color: root.muted ? "#586e75" : "#268bd2"
-          Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
       }
 

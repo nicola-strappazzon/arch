@@ -14,7 +14,9 @@ Item {
   property string batteryStatus: ""
   property string batteryState: ""
   property int batteryMinutes: -1
+  property real brightnessValue: 0
   signal audioLevelChanged(string kind)
+  signal brightnessLevelChanged()
 
   function batteryDetail() {
     if (batteryState === "Full") return "Fully charged"
@@ -120,6 +122,24 @@ Item {
     }
   }
 
+  Process {
+    id: brightnessProbe
+    command: ["brightnessctl", "--class=backlight", "--machine-readable"]
+    stdout: SplitParser {
+      onRead: function(line) {
+        var value = parseFloat(String(line).split(",")[3])
+        if (isNaN(value)) return
+        root.brightnessValue = value
+        root.brightnessLevelChanged()
+      }
+    }
+  }
+
+  IpcHandler {
+    target: "brightness"
+    function display(): void { if (!brightnessProbe.running) brightnessProbe.running = true }
+  }
+
   SystemClock {
     id: clock
     precision: SystemClock.Minutes
@@ -136,9 +156,10 @@ Item {
 
       function showLevel(kind, hovered) {
         if (networkTooltip.item) networkTooltip.item.hide()
+        if (tooltipKind !== kind) levelTooltip.hide()
         tooltipKind = kind
         var icon = kind === "volume" ? volumeIcon : kind === "microphone" ? microphoneIcon : batteryIcon
-        var position = icon.mapToItem(panel.contentItem, icon.width / 2, 0)
+        var position = kind === "brightness" ? { x: panel.width / 2 } : icon.mapToItem(panel.contentItem, icon.width / 2, 0)
         levelTooltip.margins.right = Math.max(5, Math.min(panel.width - levelTooltip.implicitWidth - 5,
                                                         panel.width - position.x - levelTooltip.implicitWidth / 2))
         levelTooltip.hovered = hovered
@@ -151,13 +172,15 @@ Item {
           if (!levelTooltip.hovered || panel.tooltipKind === kind)
             panel.showLevel(kind, levelTooltip.hovered)
         }
+        function onBrightnessLevelChanged() { panel.showLevel("brightness", false) }
       }
 
       LevelTooltip {
         id: levelTooltip
         screen: panel.screen
-        title: panel.tooltipKind === "volume" ? "Volume" : panel.tooltipKind === "microphone" ? "Microphone" : "Battery"
-        value: parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
+        title: panel.tooltipKind === "brightness" ? "Brightness" : panel.tooltipKind === "volume" ? "Volume" : panel.tooltipKind === "microphone" ? "Microphone" : "Battery"
+        value: panel.tooltipKind === "brightness" ? root.brightnessValue : parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
+        hideDelay: panel.tooltipKind === "brightness" ? 1000 : 1800
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
         detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
       }
@@ -176,7 +199,7 @@ Item {
       }
       anchors { top: true; left: true; right: true }
       implicitHeight: 28
-      color: "#002b36"
+      color: "#e6002b36"
 
       Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

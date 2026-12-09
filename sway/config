@@ -176,8 +176,8 @@ mode "resize" {
 bindsym $mod+Shift+r mode "resize"
 
 # brightness
-bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
-bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%- && qs ipc call brightness display
+bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+ && qs ipc call brightness display
 
 # screenshot
 bindsym Print exec grim
