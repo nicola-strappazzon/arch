@@ -135,6 +135,7 @@ Item {
       screen: modelData
 
       function showLevel(kind, hovered) {
+        if (networkTooltip.item) networkTooltip.item.hide()
         tooltipKind = kind
         var icon = kind === "volume" ? volumeIcon : kind === "microphone" ? microphoneIcon : batteryIcon
         var position = icon.mapToItem(panel.contentItem, icon.width / 2, 0)
@@ -159,6 +160,19 @@ Item {
         value: parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
         detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
+      }
+
+      Loader {
+        id: networkTooltip
+        source: "network.qml"
+        onLoaded: item.screen = panel.screen
+      }
+
+      Connections {
+        target: networkTooltip.item
+        function onOpenedChanged() {
+          if (networkTooltip.item.opened) levelTooltip.hide()
+        }
       }
       anchors { top: true; left: true; right: true }
       implicitHeight: 28
@@ -249,9 +263,9 @@ Item {
             anchors.fill: parent
             anchors.margins: -6
             hoverEnabled: true
-            onEntered: Quickshell.execDetached(["qs", "ipc", "call", "network", "open"])
-            onExited: Quickshell.execDetached(["qs", "ipc", "call", "network", "hideDelayed"])
-            onClicked: Quickshell.execDetached(["qs", "ipc", "call", "network", "open"])
+            onEntered: if (networkTooltip.item) networkTooltip.item.showPopover()
+            onExited: if (networkTooltip.item) networkTooltip.item.hideDelayed()
+            onClicked: if (networkTooltip.item) networkTooltip.item.showPopover()
           }
         }
 

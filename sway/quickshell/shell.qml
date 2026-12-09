@@ -8,6 +8,5 @@ ShellRoot {
   Loader { source: "power-menu.qml" }
   Loader { source: "help-overlay.qml" }
   Loader { source: "calendar.qml" }
-  Loader { source: "network.qml" }
   Loader { source: "polkit.qml" }
 }

@@ -27,6 +27,12 @@ PanelWindow {
     hideTimer.restart()
   }
 
+  function hide() {
+    hovered = false
+    hideTimer.stop()
+    opened = false
+  }
+
   onHoveredChanged: {
     if (hovered) hideTimer.stop()
     else hideTimer.restart()

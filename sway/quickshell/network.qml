@@ -70,10 +70,9 @@ PanelWindow {
     hideTimer.restart()
   }
 
-  IpcHandler {
-    target: "network"
-    function open(): void { root.showPopover() }
-    function hideDelayed(): void { root.hideDelayed() }
+  function hide() {
+    hideTimer.stop()
+    opened = false
   }
 
   Rectangle {
