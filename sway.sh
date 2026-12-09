@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+set -e
 
 function main() {
+  sudo -v
+
   install_packages
   install_fonts
   configure_sway
@@ -239,7 +242,7 @@ function configure_quickshell() {
     bar.qml
     launcher.qml
     emoji-picker.qml
-    battery.qml
+    LevelTooltip.qml
     network.qml
     calendar.qml
     help-overlay.qml

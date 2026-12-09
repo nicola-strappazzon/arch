@@ -12,6 +12,17 @@ Item {
   property string microphoneStatus: ""
   property bool microphoneMuted: false
   property string batteryStatus: ""
+  property string batteryState: ""
+  property int batteryMinutes: -1
+  signal audioLevelChanged(string kind)
+
+  function batteryDetail() {
+    if (batteryState === "Full") return "Fully charged"
+    if (batteryMinutes < 0)
+      return batteryState === "Charging" ? "Charging · estimating time" : "Time remaining unavailable"
+    var time = Math.floor(batteryMinutes / 60) + " h " + String(batteryMinutes % 60).padStart(2, "0") + " min"
+    return time + (batteryState === "Charging" ? " until full" : " remaining")
+  }
 
   Process {
     id: workspaceProbe
@@ -42,8 +53,11 @@ Item {
     stdout: SplitParser {
       onRead: function(line) {
         var parts = String(line).trim().split("\t")
+        var initialized = root.volumeStatus.length > 0
+        var changed = root.volumeStatus !== (parts[0] || "") || root.volumeMuted !== (parts[1] === "muted")
         root.volumeStatus = parts[0] || ""
         root.volumeMuted = parts[1] === "muted"
+        if (initialized && changed) root.audioLevelChanged("volume")
       }
     }
   }
@@ -54,16 +68,26 @@ Item {
     stdout: SplitParser {
       onRead: function(line) {
         var parts = String(line).trim().split("\t")
+        var initialized = root.microphoneStatus.length > 0
+        var changed = root.microphoneStatus !== (parts[0] || "") || root.microphoneMuted !== (parts[1] === "muted")
         root.microphoneStatus = parts[0] || ""
         root.microphoneMuted = parts[1] === "muted"
+        if (initialized && changed) root.audioLevelChanged("microphone")
       }
     }
   }
 
   Process {
     id: batteryProbe
-    command: [Quickshell.env("HOME") + "/.config/sway/scripts/battery.sh", "--percent"]
-    stdout: SplitParser { onRead: function(line) { root.batteryStatus = String(line).trim() } }
+    command: [Quickshell.env("HOME") + "/.config/sway/scripts/battery.sh", "--details"]
+    stdout: SplitParser {
+      onRead: function(line) {
+        var parts = String(line).trim().split("\t")
+        root.batteryStatus = parts[0] || ""
+        root.batteryState = parts[1] || ""
+        root.batteryMinutes = parseInt(parts[2])
+      }
+    }
   }
 
   Timer {
@@ -105,8 +129,37 @@ Item {
     model: Quickshell.screens
 
     delegate: PanelWindow {
+      id: panel
       required property var modelData
+      property string tooltipKind: "volume"
       screen: modelData
+
+      function showLevel(kind, hovered) {
+        tooltipKind = kind
+        var icon = kind === "volume" ? volumeIcon : kind === "microphone" ? microphoneIcon : batteryIcon
+        var position = icon.mapToItem(panel.contentItem, icon.width / 2, 0)
+        levelTooltip.margins.right = Math.max(5, Math.min(panel.width - levelTooltip.implicitWidth - 5,
+                                                        panel.width - position.x - levelTooltip.implicitWidth / 2))
+        levelTooltip.hovered = hovered
+        levelTooltip.show()
+      }
+
+      Connections {
+        target: root
+        function onAudioLevelChanged(kind) {
+          if (!levelTooltip.hovered || panel.tooltipKind === kind)
+            panel.showLevel(kind, levelTooltip.hovered)
+        }
+      }
+
+      LevelTooltip {
+        id: levelTooltip
+        screen: panel.screen
+        title: panel.tooltipKind === "volume" ? "Volume" : panel.tooltipKind === "microphone" ? "Microphone" : "Battery"
+        value: parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
+        muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
+        detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
+      }
       anchors { top: true; left: true; right: true }
       implicitHeight: 28
       color: "#002b36"
@@ -203,8 +256,9 @@ Item {
         }
 
         Text {
+          id: volumeIcon
           visible: root.volumeStatus.length > 0
-          text: (root.volumeMuted ? "  " : "  ") + root.volumeStatus
+          text: root.volumeMuted ? "" : ""
           color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
@@ -213,16 +267,19 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
+            hoverEnabled: true
+            onEntered: panel.showLevel("volume", true)
+            onExited: levelTooltip.hovered = false
             onClicked: {
-              root.volumeMuted = !root.volumeMuted
               Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
             }
           }
         }
 
         Text {
+          id: microphoneIcon
           visible: root.microphoneStatus.length > 0
-          text: (root.microphoneMuted ? "  " : "  ") + root.microphoneStatus
+          text: root.microphoneMuted ? "" : ""
           color: root.microphoneMuted ? "#dc322f" : "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
@@ -231,16 +288,19 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
+            hoverEnabled: true
+            onEntered: panel.showLevel("microphone", true)
+            onExited: levelTooltip.hovered = false
             onClicked: {
-              root.microphoneMuted = !root.microphoneMuted
               Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
             }
           }
         }
 
         Text {
+          id: batteryIcon
           visible: root.batteryStatus.length > 0
-          text: "󰁹 " + root.batteryStatus
+          text: "󰁹"
           color: "#839496"
           font.family: "JetBrainsMono Nerd Font"
           font.pixelSize: 14
@@ -249,8 +309,8 @@ Item {
             anchors.fill: parent
             anchors.margins: -6
             hoverEnabled: true
-            onEntered: Quickshell.execDetached(["qs", "ipc", "call", "battery", "open"])
-            onExited: Quickshell.execDetached(["qs", "ipc", "call", "battery", "hideDelayed"])
+            onEntered: panel.showLevel("battery", true)
+            onExited: levelTooltip.hovered = false
           }
         }
 

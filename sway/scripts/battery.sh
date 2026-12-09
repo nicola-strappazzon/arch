@@ -15,7 +15,18 @@ for battery in /sys/class/power_supply/BAT*; do
     capacity=$(cat "$battery/capacity")
   fi
 
-  if [ "$1" = "--percent" ]; then
+  if [ "$1" = "--details" ]; then
+    minutes=-1
+    if [ "${rate:-0}" -gt 0 ] && [ -n "$now" ]; then
+      if [ "$status" = "Discharging" ]; then
+        minutes=$(( now * 60 / rate ))
+      elif [ "$status" = "Charging" ] && [ "${full:-0}" -gt 0 ]; then
+        minutes=$(( (full - now) * 60 / rate ))
+        [ "$minutes" -lt 0 ] && minutes=0
+      fi
+    fi
+    printf '%s\t%s\t%s\n' "$capacity" "$status" "$minutes"
+  elif [ "$1" = "--percent" ]; then
     printf '%s%%\n' "$capacity"
   elif [ "$status" != "Discharging" ]; then
     printf '%s%% (Charging)\n' "$capacity"
