@@ -14,6 +14,7 @@ function main() {
   configure_dark_mode
   configure_quickshell
   configure_terminal
+  configure_zed
   configure_file_manager
   configure_applications
   configure_background
@@ -160,6 +161,13 @@ EOF
 function configure_terminal() {
   mkdir -p "$HOME"/.config/foot/
   wget --quiet --output-document="$HOME/.config/foot/foot.ini" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/foot.ini"
+}
+
+function configure_zed() {
+  echo "==> Configure Zed."
+
+  mkdir -p "$HOME"/.config/zed
+  wget --quiet --output-document="$HOME/.config/zed/settings.json" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/zed/settings.json"
 }
 
 function configure_file_manager() {

@@ -1,0 +1,15 @@
+{
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "title_bar": {
+    "show_sign_in": false
+  },
+  "base_keymap": "SublimeText",
+  "theme": {
+    "mode": "dark",
+    "dark": "One Dark",
+    "light": "One Light"
+  }
+}
