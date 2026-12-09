@@ -42,6 +42,7 @@ PanelWindow {
 
   IpcHandler {
     target: "launcher"
+    function isOpen(): bool { return root.opened }
     function toggle(): void { root.toggleTab("applications") }
     function activate(tab: string): void { root.toggleTab(tab) }
   }

@@ -4,6 +4,10 @@ set -euo pipefail
 scope=${1:-all}
 direction=${2:-next}
 
+if [ "$(qs ipc call launcher isOpen 2>/dev/null || true)" = "true" ]; then
+  exit 0
+fi
+
 target=$(swaymsg -r -t get_tree | jq -r --arg scope "$scope" --arg direction "$direction" '
   def windows:
     if .type == "workspace" and .name == "__i3_scratch" then empty
