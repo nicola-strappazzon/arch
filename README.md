@@ -25,19 +25,3 @@ curl -s strappazzon.me | sh -s sway
 ```
 
 Enjoy!
-
-## Quickshell configuration
-
-The QML components are stored in `sway/quickshell/` and the helper scripts in `sway/scripts/`. The Sway installer downloads them from this repository's `main` branch using `wget` and installs them in `~/.config/quickshell/` and `~/.config/sway/scripts/`, respectively. Publish changes to these files before running the remote installer.
-
-## Login screen
-
-The installer installs SDDM and the Login Solarized Dark theme from `sway/sddm/`, then enables SDDM for the next boot. The theme starts the Sway session and requires a username and password. To preview it on Arch without starting the login service, run:
-
-```bash
-sddm-greeter-qt6 --test-mode --theme ./sway/sddm
-```
-
-## Battery management
-
-`sway/power/` contains battery notifications at 20% and 10%, UPower protection at 5% (hybrid sleep, with hibernation or power-off as supported by UPower), and the lid policy. Closing the lid suspends the laptop, except when docked or using an external display. The lid policy takes effect after reboot. Sway locks before sleep and powers the displays on after resume.

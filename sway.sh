@@ -28,7 +28,6 @@ function install_packages() {
     upower                 `# critical battery protection` \
     chromium               `# web browser` \
     grim                   `# screenshot tool` \
-    lxqt-policykit         `# authentication agent` \
     mako                   `# notification daemon` \
     mpv                    `# media player` \
     slurp                  `# screen region selector` \
@@ -240,6 +239,7 @@ function configure_quickshell() {
     calendar.qml
     help-overlay.qml
     power-menu.qml
+    polkit.qml
   )
   local scripts=(
     network.sh
