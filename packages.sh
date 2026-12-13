@@ -125,9 +125,9 @@ function install_mise() {
         mongosh \
         mysql-client \
         postgres \
+        superfile \
         task \
-        terraform \
-        yazi
+        terraform
 }
 
 function install_yay() (

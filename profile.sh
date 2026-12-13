@@ -54,7 +54,7 @@ EOF
     cat > "$HOME"/.bashrc.d/alias/general.sh << 'EOF'
 alias c="reset;clear"
 alias d="diff --color=auto"
-alias x="yazi"
+alias x="spf"
 alias f="fzf -i --print0 | xclip -selection clipboard"
 alias g="grep --color"
 alias h="history"
