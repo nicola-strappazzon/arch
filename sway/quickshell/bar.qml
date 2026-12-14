@@ -23,7 +23,8 @@ Item {
     if (batteryState === "Full") return "Fully charged"
     if (batteryMinutes < 0)
       return batteryState === "Charging" ? "Charging · estimating time" : "Time remaining unavailable"
-    var time = Math.floor(batteryMinutes / 60) + " h " + String(batteryMinutes % 60).padStart(2, "0") + " min"
+    var hours = Math.floor(batteryMinutes / 60)
+    var time = hours > 0 ? hours + " h " + String(batteryMinutes % 60).padStart(2, "0") + " min" : batteryMinutes + " min"
     return time + (batteryState === "Charging" ? " until full" : " remaining")
   }
 

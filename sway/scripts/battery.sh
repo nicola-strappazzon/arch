@@ -8,21 +8,23 @@ for battery in /sys/class/power_supply/BAT*; do
   full=$(cat "$battery/energy_full" 2>/dev/null || cat "$battery/charge_full" 2>/dev/null)
   rate=$(cat "$battery/power_now" 2>/dev/null || cat "$battery/current_now" 2>/dev/null)
 
-  if [ "${full:-0}" -gt 0 ] && [ -n "$now" ]; then
+  # The firmware's own percentage. Computing it from charge_now / charge_full
+  # reads ~100% during the slow top-off phase (MacBook Air: 6617000 / 6629000
+  # while the firmware says 94%), which made the time until full drop to 0.
+  capacity=$(cat "$battery/capacity" 2>/dev/null)
+  if [ -z "$capacity" ] && [ "${full:-0}" -gt 0 ] && [ -n "$now" ]; then
     capacity=$(( (now * 100 + full / 2) / full ))
-    [ "$capacity" -gt 100 ] && capacity=100
-  else
-    capacity=$(cat "$battery/capacity")
   fi
+  [ "${capacity:-0}" -gt 100 ] && capacity=100
 
   if [ "$1" = "--details" ]; then
     minutes=-1
     if [ "${rate:-0}" -gt 0 ] && [ -n "$now" ]; then
       if [ "$status" = "Discharging" ]; then
         minutes=$(( now * 60 / rate ))
-      elif [ "$status" = "Charging" ] && [ "${full:-0}" -gt 0 ]; then
-        minutes=$(( (full - now) * 60 / rate ))
-        [ "$minutes" -lt 0 ] && minutes=0
+      elif [ "$status" = "Charging" ] && [ "${full:-0}" -gt 0 ] && [ "$capacity" -lt 100 ]; then
+        minutes=$(( (100 - capacity) * full * 60 / (100 * rate) ))
+        [ "$minutes" -lt 1 ] && minutes=1
       fi
     fi
     printf '%s\t%s\t%s\n' "$capacity" "$status" "$minutes"
