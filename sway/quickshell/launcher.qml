@@ -79,16 +79,8 @@ PanelWindow {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 34
 
-        Text {
-          anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-          text: "Launcher"
-          color: "#268bd2"
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 16
-        }
-
         Row {
-          anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+          anchors { left: parent.left; verticalCenter: parent.verticalCenter }
           spacing: 8
 
           Repeater {

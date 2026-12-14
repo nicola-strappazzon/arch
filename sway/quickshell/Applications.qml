@@ -68,7 +68,7 @@ Item {
       anchors.fill: parent
       leftPadding: 10
       verticalAlignment: Text.AlignVCenter
-      text: "Search applications…"
+      text: "Search…"
       visible: search.text.length === 0
       color: "#586e75"
       font: search.font

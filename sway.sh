@@ -239,7 +239,7 @@ function configure_applications() {
   done
 
   rename_application chromium.desktop "Web Browser"
-  rename_application dev.noctalia.luciole.desktop "File Broser"
+  rename_application dev.noctalia.luciole.desktop "File Browser"
   rename_application foot.desktop "Terminal"
   rename_application mpv.desktop "Video Player"
 
