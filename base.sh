@@ -303,7 +303,7 @@ EOF
     cat > /mnt/etc/profile.d/default.sh << 'EOF'
 alias c="reset;clear"
 alias d="diff --color=auto"
-alias x="spf"
+alias x="yazi"
 alias f="fzf -i --print0 | xclip -selection clipboard"
 alias g="grep --color"
 alias h="history"
@@ -640,7 +640,6 @@ function packages() {
         playerctl
         rsync
         sof-firmware
-        superfile
         testdisk
         tmux
         traceroute
@@ -653,6 +652,7 @@ function packages() {
         wireguard-tools
         wireplumber
         xclip
+        yazi
     )
 
     if ! arch-chroot /mnt pacman --sync --noconfirm --needed "${packages[@]}" &> /dev/null; then

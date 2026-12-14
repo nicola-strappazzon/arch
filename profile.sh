@@ -591,6 +591,7 @@ function configure_git() {
     git config --global push.autoSetupRemote true
     git config --global user.email nicola@strappazzon.me
     git config --global user.name "Nicola Strappazzon"
+    git config --global user.namename "nicola-strappazzon"
     git config --global user.signingkey ~/.ssh/github.pub
 }
 
