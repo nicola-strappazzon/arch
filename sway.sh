@@ -31,6 +31,7 @@ function install_packages() {
     brightnessctl          `# brightness control` \
     batsignal              `# battery notifications` \
     upower                 `# critical battery protection` \
+    power-profiles-daemon  `# battery performance profiles` \
     chromium               `# web browser` \
     grim                   `# screenshot tool` \
     mako                   `# notification daemon` \
@@ -307,6 +308,7 @@ function configure_power_management() {
   sudo wget --quiet --output-document="/etc/systemd/logind.conf.d/60-battery.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/power/logind.conf"
   sudo systemctl enable upower.service &> /dev/null
   sudo systemctl restart upower.service
+  sudo systemctl enable --now power-profiles-daemon.service &> /dev/null
   # logind reads the lid policy on the next boot.
 }
 

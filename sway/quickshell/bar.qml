@@ -14,6 +14,7 @@ Item {
   property string batteryStatus: ""
   property string batteryState: ""
   property int batteryMinutes: -1
+  property string batteryProfile: ""
   property real brightnessValue: 0
   signal audioLevelChanged(string kind)
   signal brightnessLevelChanged()
@@ -24,6 +25,13 @@ Item {
       return batteryState === "Charging" ? "Charging · estimating time" : "Time remaining unavailable"
     var time = Math.floor(batteryMinutes / 60) + " h " + String(batteryMinutes % 60).padStart(2, "0") + " min"
     return time + (batteryState === "Charging" ? " until full" : " remaining")
+  }
+
+  function batteryProfileLabel() {
+    if (batteryProfile === "power-saver") return "Power saver mode"
+    if (batteryProfile === "balanced") return "Balanced mode"
+    if (batteryProfile === "performance") return "Performance mode"
+    return ""
   }
 
   Process {
@@ -92,6 +100,29 @@ Item {
     }
   }
 
+  // Without an argument it prints the active profile; with "next" it moves to the
+  // next one (power-saver → balanced → performance), skipping unavailable ones.
+  Process {
+    id: profileProbe
+    property bool cycle: false
+    command: ["bash", "-c", "command -v powerprofilesctl >/dev/null || exit 0; " +
+              "if [ \"$1\" = next ]; then " +
+              "case $(powerprofilesctl get) in power-saver) order='balanced performance power-saver' ;; " +
+              "balanced) order='performance power-saver balanced' ;; *) order='power-saver balanced performance' ;; esac; " +
+              "for p in $order; do powerprofilesctl set \"$p\" 2>/dev/null && break; done; fi; " +
+              "powerprofilesctl get", "profile", cycle ? "next" : ""]
+    stdout: SplitParser {
+      onRead: function(line) { root.batteryProfile = String(line).trim() }
+    }
+    onRunningChanged: if (!running) cycle = false
+  }
+
+  function cycleBatteryProfile() {
+    if (profileProbe.running) return
+    profileProbe.cycle = true
+    profileProbe.running = true
+  }
+
   Timer {
     interval: 100
     running: true
@@ -108,6 +139,7 @@ Item {
     onTriggered: {
       if (!networkProbe.running) networkProbe.running = true
       if (!batteryProbe.running) batteryProbe.running = true
+      if (!profileProbe.running) profileProbe.running = true
     }
   }
 
@@ -182,7 +214,7 @@ Item {
         value: panel.tooltipKind === "brightness" ? root.brightnessValue : parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
         hideDelay: panel.tooltipKind === "brightness" ? 1000 : 1800
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
-        detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
+        detail: panel.tooltipKind === "battery" ? [root.batteryDetail(), root.batteryProfileLabel()].filter(Boolean).join("\n") : muted ? "Muted" : ""
       }
 
       Loader {
@@ -348,6 +380,10 @@ Item {
             hoverEnabled: true
             onEntered: panel.showLevel("battery", true)
             onExited: levelTooltip.hovered = false
+            onClicked: {
+              root.cycleBatteryProfile()
+              panel.showLevel("battery", true)
+            }
           }
         }
 
