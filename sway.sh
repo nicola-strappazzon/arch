@@ -357,7 +357,6 @@ function configure_sddm() {
     login.svg
     power.svg
     reboot.svg
-    settings.svg
     sleep.svg
   )
 
