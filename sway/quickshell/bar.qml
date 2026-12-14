@@ -116,7 +116,23 @@ Item {
     id: profileSetter
     property string target: ""
     command: ["powerprofilesctl", "set", target]
-    onRunningChanged: if (!running && !profileProbe.running) profileProbe.running = true
+    onRunningChanged: {
+      if (running) return
+      if (!profileProbe.running) profileProbe.running = true
+      root.refreshBattery()
+      batteryRefresh.restart()
+    }
+  }
+
+  // The discharge rate follows the new profile a moment later, so read again then.
+  Timer {
+    id: batteryRefresh
+    interval: 2000
+    onTriggered: root.refreshBattery()
+  }
+
+  function refreshBattery() {
+    if (!batteryProbe.running) batteryProbe.running = true
   }
 
   function setBatteryProfile(name) {

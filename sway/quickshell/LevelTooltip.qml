@@ -123,6 +123,7 @@ PanelWindow {
           id: profileRow
           anchors.fill: parent
           anchors.margins: 3
+          spacing: 3
 
           Repeater {
             model: [
@@ -135,10 +136,10 @@ PanelWindow {
               required property var modelData
               readonly property bool active: root.profile === modelData.name
               readonly property bool available: root.profiles.length === 0 || root.profiles.indexOf(modelData.name) >= 0
-              width: profileRow.width / 3
+              width: (profileRow.width - profileRow.spacing * 2) / 3
               height: profileRow.height
               radius: 4
-              color: active ? "#268bd2" : segmentMouse.containsMouse ? "#0b4a59" : "transparent"
+              color: active ? "#268bd2" : segmentMouse.containsMouse ? "#105a6b" : "#0b4552"
               opacity: available ? 1 : 0.35
 
               Column {
