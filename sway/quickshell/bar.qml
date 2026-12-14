@@ -15,6 +15,7 @@ Item {
   property string batteryState: ""
   property int batteryMinutes: -1
   property string batteryProfile: ""
+  property var batteryProfiles: []
   property real brightnessValue: 0
   signal audioLevelChanged(string kind)
   signal brightnessLevelChanged()
@@ -26,13 +27,6 @@ Item {
     var hours = Math.floor(batteryMinutes / 60)
     var time = hours > 0 ? hours + " h " + String(batteryMinutes % 60).padStart(2, "0") + " min" : batteryMinutes + " min"
     return time + (batteryState === "Charging" ? " until full" : " remaining")
-  }
-
-  function batteryProfileLabel() {
-    if (batteryProfile === "power-saver") return "Power saver mode"
-    if (batteryProfile === "balanced") return "Balanced mode"
-    if (batteryProfile === "performance") return "Performance mode"
-    return ""
   }
 
   Process {
@@ -101,27 +95,35 @@ Item {
     }
   }
 
-  // Without an argument it prints the active profile; with "next" it moves to the
-  // next one (power-saver → balanced → performance), skipping unavailable ones.
+  // Prints the active profile and the ones this machine offers (some have no
+  // "performance"), one per line: "current<TAB>balanced", "available<TAB>a b c".
   Process {
     id: profileProbe
-    property bool cycle: false
     command: ["bash", "-c", "command -v powerprofilesctl >/dev/null || exit 0; " +
-              "if [ \"$1\" = next ]; then " +
-              "case $(powerprofilesctl get) in power-saver) order='balanced performance power-saver' ;; " +
-              "balanced) order='performance power-saver balanced' ;; *) order='power-saver balanced performance' ;; esac; " +
-              "for p in $order; do powerprofilesctl set \"$p\" 2>/dev/null && break; done; fi; " +
-              "powerprofilesctl get", "profile", cycle ? "next" : ""]
+              "printf 'current\\t%s\\n' \"$(powerprofilesctl get)\"; " +
+              "printf 'available\\t%s\\n' \"$(powerprofilesctl list | sed -n 's/^[ *]*\\([a-z-]*\\):$/\\1/p' | tr '\\n' ' ')\""]
     stdout: SplitParser {
-      onRead: function(line) { root.batteryProfile = String(line).trim() }
+      onRead: function(line) {
+        var parts = String(line).trim().split("\t")
+        // While a change is being applied, a poll started before it would undo the new value.
+        if (parts[0] === "current" && !profileSetter.running) root.batteryProfile = parts[1] || ""
+        else if (parts[0] === "available") root.batteryProfiles = (parts[1] || "").split(" ").filter(Boolean)
+      }
     }
-    onRunningChanged: if (!running) cycle = false
   }
 
-  function cycleBatteryProfile() {
-    if (profileProbe.running) return
-    profileProbe.cycle = true
-    profileProbe.running = true
+  Process {
+    id: profileSetter
+    property string target: ""
+    command: ["powerprofilesctl", "set", target]
+    onRunningChanged: if (!running && !profileProbe.running) profileProbe.running = true
+  }
+
+  function setBatteryProfile(name) {
+    if (profileSetter.running || name === batteryProfile) return
+    batteryProfile = name
+    profileSetter.target = name
+    profileSetter.running = true
   }
 
   Timer {
@@ -185,27 +187,41 @@ Item {
       id: panel
       required property var modelData
       property string tooltipKind: "volume"
+      // The tooltip opened by a click ("network", "volume", "microphone",
+      // "battery"), or "" when none is. It stays until clicked again.
+      property string openKind: ""
       screen: modelData
 
-      function showLevel(kind, hovered) {
-        if (networkTooltip.item) networkTooltip.item.hide()
+      function showLevel(kind, pinned) {
         if (tooltipKind !== kind) levelTooltip.hide()
         tooltipKind = kind
         var icon = kind === "volume" ? volumeIcon : kind === "microphone" ? microphoneIcon : batteryIcon
         var position = kind === "brightness" ? { x: panel.width / 2 } : icon.mapToItem(panel.contentItem, icon.width / 2, 0)
         levelTooltip.margins.right = Math.max(5, Math.min(panel.width - levelTooltip.implicitWidth - 5,
                                                         panel.width - position.x - levelTooltip.implicitWidth / 2))
-        levelTooltip.hovered = hovered
+        levelTooltip.pinned = pinned
         levelTooltip.show()
       }
 
+      function togglePopup(kind) {
+        var wasOpen = openKind === kind
+        openKind = ""
+        if (networkTooltip.item) networkTooltip.item.hide()
+        levelTooltip.hide()
+        if (wasOpen) return
+        openKind = kind
+        if (kind === "network") {
+          if (networkTooltip.item) networkTooltip.item.showPopover()
+        } else {
+          showLevel(kind, true)
+        }
+      }
+
+      // Key-driven changes flash the tooltip briefly, unless one is open by click.
       Connections {
         target: root
-        function onAudioLevelChanged(kind) {
-          if (!levelTooltip.hovered || panel.tooltipKind === kind)
-            panel.showLevel(kind, levelTooltip.hovered)
-        }
-        function onBrightnessLevelChanged() { panel.showLevel("brightness", false) }
+        function onAudioLevelChanged(kind) { if (panel.openKind === "") panel.showLevel(kind, false) }
+        function onBrightnessLevelChanged() { if (panel.openKind === "") panel.showLevel("brightness", false) }
       }
 
       LevelTooltip {
@@ -215,7 +231,11 @@ Item {
         value: panel.tooltipKind === "brightness" ? root.brightnessValue : parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
         hideDelay: panel.tooltipKind === "brightness" ? 1000 : 1800
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
-        detail: panel.tooltipKind === "battery" ? [root.batteryDetail(), root.batteryProfileLabel()].filter(Boolean).join("\n") : muted ? "Muted" : ""
+        detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
+        showProfiles: panel.tooltipKind === "battery" && root.batteryProfile.length > 0
+        profile: root.batteryProfile
+        profiles: root.batteryProfiles
+        onProfileSelected: function(name) { root.setBatteryProfile(name) }
       }
 
       Loader {
@@ -224,12 +244,6 @@ Item {
         onLoaded: item.screen = panel.screen
       }
 
-      Connections {
-        target: networkTooltip.item
-        function onOpenedChanged() {
-          if (networkTooltip.item.opened) levelTooltip.hide()
-        }
-      }
       anchors { top: true; left: true; right: true }
       implicitHeight: 28
       color: "#e6002b36"
@@ -318,10 +332,7 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            hoverEnabled: true
-            onEntered: if (networkTooltip.item) networkTooltip.item.showPopover()
-            onExited: if (networkTooltip.item) networkTooltip.item.hideDelayed()
-            onClicked: if (networkTooltip.item) networkTooltip.item.showPopover()
+            onClicked: panel.togglePopup("network")
           }
         }
 
@@ -337,11 +348,12 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            hoverEnabled: true
-            onEntered: panel.showLevel("volume", true)
-            onExited: levelTooltip.hovered = false
-            onClicked: {
-              Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
+              if (mouse.button === Qt.RightButton)
+                Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+              else
+                panel.togglePopup("volume")
             }
           }
         }
@@ -358,11 +370,12 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            hoverEnabled: true
-            onEntered: panel.showLevel("microphone", true)
-            onExited: levelTooltip.hovered = false
-            onClicked: {
-              Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
+              if (mouse.button === Qt.RightButton)
+                Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+              else
+                panel.togglePopup("microphone")
             }
           }
         }
@@ -378,13 +391,7 @@ Item {
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
-            hoverEnabled: true
-            onEntered: panel.showLevel("battery", true)
-            onExited: levelTooltip.hovered = false
-            onClicked: {
-              root.cycleBatteryProfile()
-              panel.showLevel("battery", true)
-            }
+            onClicked: panel.togglePopup("battery")
           }
         }
 

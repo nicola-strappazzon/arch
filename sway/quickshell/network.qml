@@ -55,23 +55,11 @@ PanelWindow {
     onTriggered: if (!infoProbe.running) infoProbe.running = true
   }
 
-  Timer {
-    id: hideTimer
-    interval: 800
-    onTriggered: root.opened = false
-  }
-
   function showPopover() {
-    hideTimer.stop()
     opened = true
   }
 
-  function hideDelayed() {
-    hideTimer.restart()
-  }
-
   function hide() {
-    hideTimer.stop()
     opened = false
   }
 
@@ -81,13 +69,6 @@ PanelWindow {
     border.color: "#268bd2"
     border.width: 2
     radius: 8
-
-    MouseArea {
-      anchors.fill: parent
-      hoverEnabled: true
-      onEntered: hideTimer.stop()
-      onExited: root.hideDelayed()
-    }
 
     Column {
       anchors.fill: parent

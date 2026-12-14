@@ -8,8 +8,14 @@ PanelWindow {
   property real value: 0
   property bool muted: false
   property string detail: ""
-  property bool hovered: false
+  // Opened by a click on the bar: stays until closed. Otherwise (volume keys,
+  // brightness keys) it hides after hideDelay and lets clicks pass through.
+  property bool pinned: false
   property bool opened: false
+  property bool showProfiles: false
+  property string profile: ""
+  property var profiles: []
+  signal profileSelected(string name)
   property int hideDelay: 1800
   readonly property real percentage: Math.max(0, Math.min(100, value))
   property real displayedPercentage: percentage
@@ -27,32 +33,29 @@ PanelWindow {
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
-  mask: Region {}
+  mask: Region { item: root.pinned ? frame : null }
 
   function show() {
     if (!opened) percentageAnimation.complete()
     opened = true
-    hideTimer.restart()
+    if (pinned) hideTimer.stop()
+    else hideTimer.restart()
   }
 
   function hide() {
-    hovered = false
+    pinned = false
     hideTimer.stop()
     opened = false
-  }
-
-  onHoveredChanged: {
-    if (hovered) hideTimer.stop()
-    else hideTimer.restart()
   }
 
   Timer {
     id: hideTimer
     interval: root.hideDelay
-    onTriggered: if (!root.hovered) root.opened = false
+    onTriggered: if (!root.pinned) root.opened = false
   }
 
   Rectangle {
+    id: frame
     anchors.fill: parent
     color: "#002b36"
     border.color: "#268bd2"
@@ -107,6 +110,69 @@ PanelWindow {
         color: "#839496"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 12
+      }
+
+      Rectangle {
+        visible: root.showProfiles
+        width: parent.width
+        height: 46
+        radius: 6
+        color: "#073642"
+
+        Row {
+          id: profileRow
+          anchors.fill: parent
+          anchors.margins: 3
+
+          Repeater {
+            model: [
+              { "name": "power-saver", "icon": "󰾆", "label": "Saver" },
+              { "name": "balanced", "icon": "󰾅", "label": "Balanced" },
+              { "name": "performance", "icon": "󰓅", "label": "Performance" }
+            ]
+
+            delegate: Rectangle {
+              required property var modelData
+              readonly property bool active: root.profile === modelData.name
+              readonly property bool available: root.profiles.length === 0 || root.profiles.indexOf(modelData.name) >= 0
+              width: profileRow.width / 3
+              height: profileRow.height
+              radius: 4
+              color: active ? "#268bd2" : segmentMouse.containsMouse ? "#0b4a59" : "transparent"
+              opacity: available ? 1 : 0.35
+
+              Column {
+                anchors.centerIn: parent
+                spacing: 2
+
+                Text {
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  text: modelData.icon
+                  color: active ? "#002b36" : "#839496"
+                  font.family: "JetBrainsMono Nerd Font"
+                  font.pixelSize: 15
+                }
+
+                Text {
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  text: modelData.label
+                  color: active ? "#002b36" : "#839496"
+                  font.family: "JetBrainsMono Nerd Font"
+                  font.pixelSize: 10
+                }
+              }
+
+              MouseArea {
+                id: segmentMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: available && !active
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.profileSelected(modelData.name)
+              }
+            }
+          }
+        }
       }
     }
   }
