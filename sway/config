@@ -212,6 +212,9 @@ client.unfocused        #073642 #073642    #839496 #073642   #073642
 client.focused_inactive #586e75 #586e75    #839496 #586e75   #586e75
 client.urgent           #dc322f #dc322f    #002b36 #dc322f   #dc322f
 
+# calculator (sway/quickshell/calculator)
+for_window [app_id="org.quickshell" title="^Calculator$"] floating enable
+
 # disable title on windows
 default_border pixel 2
 default_floating_border pixel 2

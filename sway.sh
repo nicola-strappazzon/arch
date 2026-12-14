@@ -290,7 +290,7 @@ function configure_quickshell() {
     lock.sh
   )
 
-  mkdir -p "$HOME"/.config/quickshell "$HOME"/.config/sway/scripts
+  mkdir -p "$HOME"/.config/quickshell/calculator "$HOME"/.config/sway/scripts "$HOME"/.local/share/applications
 
   for file in "${qml[@]}"; do
     wget --quiet --output-document="$HOME/.config/quickshell/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/quickshell/$file"
@@ -300,6 +300,18 @@ function configure_quickshell() {
     wget --quiet --output-document="$HOME/.config/sway/scripts/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/scripts/$file"
     chmod +x "$HOME/.config/sway/scripts/$file"
   done
+
+  wget --quiet --output-document="$HOME/.config/quickshell/calculator/shell.qml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/quickshell/calculator/shell.qml"
+
+  cat > "$HOME/.local/share/applications/calculator.desktop" << EOF
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Basic calculator
+Icon=accessories-calculator
+Exec=quickshell --no-duplicate --path $HOME/.config/quickshell/calculator
+Categories=Utility;Calculator;
+EOF
 }
 
 function configure_notification() {
