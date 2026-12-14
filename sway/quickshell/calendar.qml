@@ -70,7 +70,7 @@ PanelWindow {
       Keys.onLeftPressed: root.moveMonth(-1)
       Keys.onRightPressed: root.moveMonth(1)
       Keys.onPressed: function(event) {
-        if (event.key === Qt.Key_Home) root.shownMonth = new Date()
+        if (event.key === Qt.Key_Home || event.key === Qt.Key_Space) root.shownMonth = new Date()
       }
     }
 
@@ -127,7 +127,7 @@ PanelWindow {
             text: modelData
             color: "#268bd2"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 12
+            font.pixelSize: 14
             font.bold: index >= 5
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
