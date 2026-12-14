@@ -5,7 +5,6 @@ ShellRoot {
   Loader { source: "bar.qml" }
   Loader { source: "launcher.qml" }
   Loader { source: "emoji-picker.qml" }
-  Loader { source: "power-menu.qml" }
   Loader { source: "calendar.qml" }
   Loader { source: "polkit.qml" }
 }

@@ -9,6 +9,7 @@ PanelWindow {
   property int activeTab: 0
   readonly property var tabs: [
     { "id": "applications", "label": "Applications", "source": "Applications.qml" },
+    { "id": "session", "label": "Session", "source": "Session.qml" },
     { "id": "help", "label": "Help", "source": "Help.qml" }
   ]
 
@@ -45,6 +46,12 @@ PanelWindow {
     function isOpen(): bool { return root.opened }
     function toggle(): void { root.toggleTab("applications") }
     function activate(tab: string): void { root.toggleTab(tab) }
+  }
+
+  // Super+Shift+E and the power button in the bar.
+  IpcHandler {
+    target: "power"
+    function toggle(): void { root.toggleTab("session") }
   }
 
   MouseArea { anchors.fill: parent; onClicked: root.hide() }

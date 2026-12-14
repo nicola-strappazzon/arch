@@ -10,7 +10,7 @@ Item {
     { "key": "F1",                    "description": "Launcher: Help" },
     { "key": "Ctrl+Tab / Ctrl+Shift+Tab", "description": "Next / previous Launcher tab" },
     { "key": "Super+.",               "description": "Emoji selector" },
-    { "key": "Super+Shift+E",         "description": "Session and power menu" },
+    { "key": "Super+Shift+E",         "description": "Launcher: Session" },
     { "key": "Super+Shift+Q",         "description": "Close window" },
     { "key": "Super+Shift+C",         "description": "Reload Sway" },
     { "key": "Super+H/J/K/L",         "description": "Move focus with Vim keys" },

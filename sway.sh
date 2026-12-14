@@ -270,12 +270,12 @@ function configure_quickshell() {
     bar.qml
     launcher.qml
     Applications.qml
+    Session.qml
     Help.qml
     emoji-picker.qml
     LevelTooltip.qml
     network.qml
     calendar.qml
-    power-menu.qml
     polkit.qml
   )
   local scripts=(
