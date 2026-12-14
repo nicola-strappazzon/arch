@@ -136,12 +136,14 @@ function configure_touchpad() {
 function configure_dark_mode() {
   echo "==> Configure dark mode."
 
+  # Without a session bus (run from a TTY or over SSH) a temporary one is started;
+  # its daemon logs every service it activates, so keep it quiet.
   if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark'
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' &> /dev/null
+    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' &> /dev/null
   else
-    dbus-run-session -- gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-    dbus-run-session -- gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark'
+    dbus-run-session -- gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' &> /dev/null
+    dbus-run-session -- gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' &> /dev/null
   fi
 
   mkdir -p "$HOME"/.config
