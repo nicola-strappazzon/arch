@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 Item {
   id: root
@@ -219,11 +220,15 @@ Item {
         levelTooltip.show()
       }
 
-      function togglePopup(kind) {
-        var wasOpen = openKind === kind
+      function closePopup() {
         openKind = ""
         if (networkTooltip.item) networkTooltip.item.hide()
         levelTooltip.hide()
+      }
+
+      function togglePopup(kind) {
+        var wasOpen = openKind === kind
+        closePopup()
         if (wasOpen) return
         openKind = kind
         if (kind === "network") {
@@ -258,6 +263,34 @@ Item {
         id: networkTooltip
         source: "network.qml"
         onLoaded: item.screen = panel.screen
+      }
+
+      // While a tooltip is open by click, a click anywhere below the bar or Escape
+      // closes it. The bar stays outside, so its icons still switch tooltips, and
+      // the tooltips sit above this layer, so they stay usable.
+      PanelWindow {
+        screen: panel.screen
+        visible: panel.openKind !== ""
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Normal
+        exclusiveZone: 0
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        onVisibleChanged: if (visible) Qt.callLater(function() { dismissKeys.forceActiveFocus() })
+
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.AllButtons
+          onPressed: panel.closePopup()
+        }
+
+        Item {
+          id: dismissKeys
+          anchors.fill: parent
+          focus: true
+          Keys.onEscapePressed: panel.closePopup()
+        }
       }
 
       anchors { top: true; left: true; right: true }

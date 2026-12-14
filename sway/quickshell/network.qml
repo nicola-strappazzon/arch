@@ -27,7 +27,7 @@ PanelWindow {
   implicitHeight: 228
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Top
+  WlrLayershell.layer: WlrLayer.Overlay
 
   Process {
     id: infoProbe
