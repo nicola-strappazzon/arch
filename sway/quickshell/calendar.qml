@@ -12,6 +12,7 @@ PanelWindow {
   readonly property int month: shownMonth.getMonth()
   readonly property int firstWeekday: (new Date(year, month, 1).getDay() + 6) % 7
   readonly property int daysInMonth: new Date(year, month + 1, 0).getDate()
+  readonly property int weekCount: Math.ceil((firstWeekday + daysInMonth) / 7)
   readonly property var monthNames: [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
@@ -52,7 +53,7 @@ PanelWindow {
 
   Rectangle {
     width: Math.min(390, root.width - 40)
-    height: 390
+    height: content.implicitHeight + 32
     anchors.centerIn: parent
     color: "#002b36"
     border.color: "#268bd2"
@@ -74,8 +75,8 @@ PanelWindow {
     }
 
     Column {
-      anchors.fill: parent
-      anchors.margins: 16
+      id: content
+      anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
       spacing: 10
 
       Item {
@@ -120,28 +121,31 @@ PanelWindow {
           model: root.weekdayNames
           delegate: Text {
             required property var modelData
+            required property int index
             width: (parent.width - 24) / 7
             height: 28
             text: modelData
             color: "#268bd2"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
+            font.bold: index >= 5
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
           }
         }
 
         Repeater {
-          model: 42
+          model: root.weekCount * 7
           delegate: Rectangle {
             required property int index
             readonly property int day: root.dayAt(index)
+            readonly property bool isWeekend: index % 7 >= 5
             readonly property bool isToday: day > 0 && root.year === root.today.getFullYear()
               && root.month === root.today.getMonth() && day === root.today.getDate()
             width: (parent.width - 24) / 7
             height: 38
             radius: 5
-            color: isToday ? "#268bd2" : "transparent"
+            color: isToday ? "#dc322f" : "transparent"
 
             Text {
               anchors.centerIn: parent
@@ -149,6 +153,7 @@ PanelWindow {
               color: parent.isToday ? "#002b36" : "#839496"
               font.family: "JetBrainsMono Nerd Font"
               font.pixelSize: 13
+              font.bold: parent.isWeekend || parent.isToday
             }
           }
         }
