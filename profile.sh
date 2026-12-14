@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2317,SC2329 # Everything below the exit is kept only as a reference.
 set -e
+
+# Deprecated: kept only as a reference while its contents are moved elsewhere.
+echo "profile.sh is deprecated and no longer runs." >&2
+echo "Shell aliases and functions are now installed by base.sh (/etc/profile.d/default.sh)" >&2
+echo "and sway.sh (/etc/profile.d/sway.sh)." >&2
+exit 1
 
 # shellcheck disable=SC2119,SC2120
 function main() {

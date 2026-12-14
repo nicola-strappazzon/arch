@@ -109,15 +109,12 @@ function install_mise() {
         aws-cli \
         aws-sso \
         bat \
-        btop \
         claude \
         cliamp \
         codex \
         fd \
         gh \
-        glow \
         go \
-        helix \
         helm \
         herdr \
         kubectl \
@@ -125,7 +122,6 @@ function install_mise() {
         mongosh \
         mysql-client \
         postgres \
-        superfile \
         task \
         terraform
 }

@@ -16,6 +16,7 @@ function main() {
   configure_terminal
   configure_zed
   configure_file_manager
+  configure_profile
   configure_applications
   configure_background
   configure_notification
@@ -178,6 +179,15 @@ function configure_file_manager() {
   wget --quiet --output-document="$HOME/.config/luciole/config.toml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/config.toml"
   wget --quiet --output-document="$HOME/.config/luciole/colors.toml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/colors.toml"
   wget --quiet --output-document="$HOME/.local/share/dbus-1/services/org.freedesktop.FileManager1.service" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/luciole/org.freedesktop.FileManager1.service"
+}
+
+function configure_profile() {
+  echo "==> Configure shell profile."
+
+  cat << 'EOF' | sudo tee /etc/profile.d/sway.sh > /dev/null
+o() { luciole "${1:-.}" &> /dev/null & disown; }
+alias copy='wl-copy'
+EOF
 }
 
 function rename_application() {

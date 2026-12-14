@@ -300,6 +300,20 @@ case $- in
 esac
 EOF
 
+    cat > /mnt/etc/profile.d/default.sh << 'EOF'
+alias c="reset;clear"
+alias d="diff --color=auto"
+alias x="spf"
+alias f="fzf -i --print0 | xclip -selection clipboard"
+alias g="grep --color"
+alias h="history"
+alias e="hx"
+alias m="glow --line-numbers --pager"
+alias r="source ~/.bashrc"
+alias t="btop"
+alias i="ip a"
+EOF
+
     cat > /mnt/etc/profile.d/fzf.sh << 'EOF'
 # Enable key bindings and fuzzy completion once per interactive Bash shell.
 if [ -n "${BASH_VERSION:-}" ]; then
@@ -599,12 +613,15 @@ function packages() {
         bluetui
         bluez
         bluez-utils
+        btop
         ca-certificates
         curl
         dosfstools
         fastfetch
         fzf
         git
+        glow
+        helix
         htop
         jq
         less
@@ -623,6 +640,7 @@ function packages() {
         playerctl
         rsync
         sof-firmware
+        superfile
         testdisk
         tmux
         traceroute
@@ -641,6 +659,10 @@ function packages() {
         echo "ERROR: Failed to install packages."
         exit 1
     fi
+
+    # Arch ships Helix as "helix"; EDITOR and the aliases expect "hx".
+    mkdir -p /mnt/usr/local/bin
+    ln -sf /usr/bin/helix /mnt/usr/local/bin/hx
 }
 
 function configure_audio() {
