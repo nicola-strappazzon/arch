@@ -115,6 +115,7 @@ Item {
         }
     }
 
+    // Shown until the wallpaper loads, or instead of it when it is missing.
     Rectangle {
         width: parent.width
         height: parent.height
@@ -122,9 +123,18 @@ Item {
         anchors.fill: parent
     }
 
+    Image {
+        anchors.fill: parent
+        source: config.background
+        fillMode: Image.PreserveAspectCrop
+    }
+
     Rectangle {
         width: 300
-        height: 154
+        // Grows only while there is a message to show.
+        height: loginForm.implicitHeight + 28
+        Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        clip: true
         color: config.bgDefault
         border.color: config.buttonBorderFocused
         border.width: 2
@@ -133,8 +143,8 @@ Item {
         opacity: config.opacityPanel
 
         Column {
-            anchors.fill: parent
-            anchors.margins: 14
+            id: loginForm
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
             spacing: 10
 
             Loader {
@@ -186,8 +196,9 @@ Item {
             }
 
             Text {
+                visible: text.length > 0
                 width: parent.width
-                height: 30
+                height: Math.max(30, implicitHeight)
                 text: root.sessionIndex < 0 ? "Sway session unavailable"
                     : root.authenticating ? "Signing in…"
                     : root.loginError

@@ -343,6 +343,8 @@ function configure_sddm() {
     sudo wget --quiet --output-document="/usr/share/sddm/themes/login/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/$file"
   done
 
+  # The same wallpaper as the desktop. SDDM cannot read the home folder, so it lives in the theme.
+  sudo wget --quiet --output-document="/usr/share/sddm/themes/login/background.jpg" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/wallpaper/apple-grass-blades.jpg"
   sudo wget --quiet --output-document="/etc/sddm.conf.d/10-login.conf" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/sddm/sddm.conf"
   sudo systemctl enable sddm.service &> /dev/null
 }
