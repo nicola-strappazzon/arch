@@ -280,6 +280,14 @@ function configure_quickshell() {
     calendar.qml
     polkit.qml
   )
+  local calculator=(
+    shell.qml
+    Engine.qml
+    logic.js
+    Theme.qml
+    Display.qml
+    Key.qml
+  )
   local scripts=(
     network.sh
     battery.sh
@@ -301,7 +309,9 @@ function configure_quickshell() {
     chmod +x "$HOME/.config/sway/scripts/$file"
   done
 
-  wget --quiet --output-document="$HOME/.config/quickshell/calculator/shell.qml" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/quickshell/calculator/shell.qml"
+  for file in "${calculator[@]}"; do
+    wget --quiet --output-document="$HOME/.config/quickshell/calculator/$file" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/quickshell/calculator/$file"
+  done
 
   cat > "$HOME/.local/share/applications/calculator.desktop" << EOF
 [Desktop Entry]
