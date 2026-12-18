@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 
-pkill -x quickshell 2>/dev/null || true
+# Only the main shell: the lock screen and the calculator are instances of
+# their own, and killing the lock would leave the session locked without it.
+quickshell kill > /dev/null 2>&1 || true
 exec quickshell

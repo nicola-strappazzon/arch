@@ -8,7 +8,6 @@ function main() {
   install_fonts
   configure_sway
   configure_caffeinate
-  configure_swaylock
   configure_keyremap
   configure_touchpad
   configure_dark_mode
@@ -41,7 +40,6 @@ function install_packages() {
     sway                   `# Wayland compositor` \
     swaybg                 `# wallpaper utility` \
     swayidle               `# idle manager` \
-    swaylock               `# screen locker` \
     touchegg               `# touchpad gestures` \
     quickshell             `# Wayland desktop shell` \
     wl-clipboard           `# clipboard tools` \
@@ -102,18 +100,6 @@ function configure_caffeinate() {
   echo "==> Configure caffeinate."
 
   sudo wget --quiet --output-document="/etc/profile.d/caffeinate.sh" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/scripts/caffeinate.sh"
-}
-
-function configure_swaylock() {
-  echo "==> Configure swaylock."
-
-  mkdir -p "$HOME"/.config/swaylock/
-  wget --quiet --output-document="$HOME/.config/swaylock/config" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/swaylock.conf"
-
-  mkdir -p "$HOME"/.icons/arch-hidden/cursors
-  wget --quiet --output-document="$HOME/.icons/arch-hidden/index.theme" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/cursor/index.theme"
-  wget --quiet --output-document="$HOME/.icons/arch-hidden/cursors/default" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/cursor/default"
-  ln -sf default "$HOME"/.icons/arch-hidden/cursors/left_ptr
 }
 
 function configure_keyremap() {
@@ -287,6 +273,8 @@ function configure_quickshell() {
     Update.qml
     Updater.qml
     screensaver.qml
+    MatrixRain.qml
+    lock.qml
   )
   local calculator=(
     shell.qml

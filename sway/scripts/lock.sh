@@ -1,25 +1,20 @@
 #!/usr/bin/env bash
+# Lock the session with the Quickshell lock screen (lock.qml, its own
+# instance) and return only once the compositor has locked the session:
+# swayidle's before-sleep and the launcher's Lock rely on that.
 set -euo pipefail
 
-# Keep one cursor-restoration watcher for the active lock.
-exec 9> "${XDG_RUNTIME_DIR:-/run/user/$UID}/swaylock-cursor.lock"
-flock -n 9 || exit 0
+config="$HOME/.config/quickshell/lock.qml"
 
-cursor_theme=${XCURSOR_THEME:-default}
-cursor_size=${XCURSOR_SIZE:-24}
+# --no-duplicate: when it is already locked, nothing new starts.
+quickshell --no-duplicate --daemonize --path "$config" > /dev/null 2>&1 || true
 
-restore_cursor() {
-  swaymsg seat '*' xcursor_theme "$cursor_theme" "$cursor_size" > /dev/null
-}
+for _ in $(seq 100); do
+  if [ "$(quickshell ipc --path "$config" call lock secure 2> /dev/null)" = "true" ]; then
+    exit 0
+  fi
+  sleep 0.1
+done
 
-trap restore_cursor EXIT
-swaymsg seat '*' xcursor_theme arch-hidden "$cursor_size" > /dev/null
-# Returns only once the compositor has locked the session, including before sleep.
-swaylock -f
-pid=$(pgrep -n -u "$UID" -x swaylock)
-
-(
-  trap restore_cursor EXIT
-  pidwait -p "$pid" || true
-) < /dev/null > /dev/null 2>&1 &
-trap - EXIT
+echo "lock.sh: the session did not lock." >&2
+exit 1
