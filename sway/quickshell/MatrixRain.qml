@@ -35,7 +35,7 @@ Canvas {
   }
 
   Timer {
-    interval: 50
+    interval: 100
     running: rain.visible
     repeat: true
     onTriggered: rain.requestPaint()
