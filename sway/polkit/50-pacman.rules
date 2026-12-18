@@ -1,0 +1,10 @@
+// Ask wheel users for their password once per update: the launcher's Update
+// tab runs yay with pkexec, which calls pacman several times. polkit keeps the
+// authorization for a few minutes, only for the process that called pkexec.
+polkit.addRule(function(action, subject) {
+  if (action.id == "org.freedesktop.policykit.exec" &&
+      action.lookup("program") == "/usr/bin/pacman" &&
+      subject.isInGroup("wheel")) {
+    return polkit.Result.AUTH_ADMIN_KEEP;
+  }
+});

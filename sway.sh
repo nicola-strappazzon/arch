@@ -63,6 +63,7 @@ function install_packages() {
     qt6-svg                `# SDDM theme icons` \
     vulkan-intel           `# Intel Vulkan driver for Zed` \
     zed                    `# code editor` \
+    pacman-contrib         `# checkupdates for the Update tab` \
   &> /dev/null
 }
 
@@ -189,7 +190,11 @@ function configure_profile() {
   cat << 'EOF' | sudo tee /etc/profile.d/sway.sh > /dev/null
 o() { luciole "${1:-.}" &> /dev/null & disown; }
 alias copy='wl-copy'
+alias update-os="$HOME/.config/sway/scripts/update-os.sh"
 EOF
+
+  # Lets the launcher's Update tab ask for the password once per update.
+  sudo wget --quiet --output-document="/etc/polkit-1/rules.d/50-pacman.rules" "https://raw.githubusercontent.com/nicola-strappazzon/arch/main/sway/polkit/50-pacman.rules"
 }
 
 function rename_application() {
@@ -279,6 +284,8 @@ function configure_quickshell() {
     network.qml
     calendar.qml
     polkit.qml
+    Update.qml
+    Updater.qml
     screensaver.qml
   )
   local calculator=(
@@ -297,6 +304,7 @@ function configure_quickshell() {
     mako.sh
     window-cycle.sh
     lock.sh
+    update-os.sh
   )
 
   mkdir -p "$HOME"/.config/quickshell/calculator "$HOME"/.config/sway/scripts "$HOME"/.local/share/applications

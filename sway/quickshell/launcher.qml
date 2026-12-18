@@ -9,6 +9,7 @@ PanelWindow {
   property int activeTab: 0
   readonly property var tabs: [
     { "id": "applications", "label": "Applications", "source": "Applications.qml" },
+    { "id": "update", "label": "Update", "source": "Update.qml" },
     { "id": "session", "label": "Session", "source": "Session.qml" },
     { "id": "help", "label": "Help", "source": "Help.qml" }
   ]
