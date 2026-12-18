@@ -49,8 +49,8 @@ Item {
     id: search
     anchors { left: parent.left; right: parent.right; top: parent.top }
     height: 38
-    color: "#839496"
-    font.family: "JetBrainsMono Nerd Font"
+    color: Theme.base0
+    font.family: Theme.font
     font.pixelSize: 16
     leftPadding: 10
     rightPadding: 10
@@ -63,14 +63,14 @@ Item {
     Keys.onReturnPressed: root.launch(apps.currentIndex)
     Keys.onEnterPressed: root.launch(apps.currentIndex)
 
-    Rectangle { anchors.fill: parent; z: -1; color: "#073642"; radius: 6 }
+    Rectangle { anchors.fill: parent; z: -1; color: Theme.base02; radius: 6 }
     Text {
       anchors.fill: parent
       leftPadding: 10
       verticalAlignment: Text.AlignVCenter
       text: "Search…"
       visible: search.text.length === 0
-      color: "#586e75"
+      color: Theme.base01
       font: search.font
     }
   }
@@ -89,14 +89,14 @@ Item {
       width: apps.width
       height: root.rowHeight
       radius: 4
-      color: ListView.isCurrentItem ? "#073642" : "transparent"
+      color: ListView.isCurrentItem ? Theme.base02 : "transparent"
 
       Text {
         anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
         text: modelData.name
         elide: Text.ElideRight
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
+        color: Theme.base0
+        font.family: Theme.font
         font.pixelSize: 14
       }
 
@@ -112,8 +112,8 @@ Item {
       anchors.centerIn: parent
       visible: root.entries.length === 0
       text: "No applications found"
-      color: "#586e75"
-      font.family: "JetBrainsMono Nerd Font"
+      color: Theme.base01
+      font.family: Theme.font
       font.pixelSize: 14
     }
   }

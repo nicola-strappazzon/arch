@@ -1,20 +1,17 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 
-PanelWindow {
+Overlay {
   id: root
   property bool opened: false
   property var allEmojis: []
   property var matches: []
 
   visible: opened
-  anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99002b36"
-  exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  dialogWidth: 560
+  dialogHeight: 560
+  onDismissed: hide()
 
   Process {
     running: true
@@ -81,75 +78,61 @@ PanelWindow {
     function toggle(): void { root.toggle() }
   }
 
-  MouseArea { anchors.fill: parent; onClicked: root.hide() }
+  Column {
+    anchors.fill: parent
+    anchors.margins: 14
+    spacing: 10
 
-  Rectangle {
-    width: Math.min(560, root.width - 40)
-    height: Math.min(560, root.height - 80)
-    anchors.centerIn: parent
-    color: "#002b36"
-    border.color: "#268bd2"
-    border.width: 2
-    radius: 8
+    TextInput {
+      id: search
+      width: parent.width
+      height: 38
+      color: Theme.base0
+      font.family: Theme.font
+      font.pixelSize: 16
+      leftPadding: 10
+      verticalAlignment: TextInput.AlignVCenter
+      onTextChanged: root.rebuild()
+      Keys.onEscapePressed: root.hide()
+      Keys.onLeftPressed: grid.currentIndex = Math.max(0, grid.currentIndex - 1)
+      Keys.onRightPressed: grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 1)
+      Keys.onUpPressed: function(event) { root.moveSelection(-1, Boolean(event.modifiers & Qt.ShiftModifier)) }
+      Keys.onDownPressed: function(event) { root.moveSelection(1, Boolean(event.modifiers & Qt.ShiftModifier)) }
+      Keys.onReturnPressed: root.copy(grid.currentIndex)
+      Rectangle { anchors.fill: parent; z: -1; color: Theme.base02; radius: 6 }
+    }
 
-    MouseArea { anchors.fill: parent; onClicked: function(mouse) { mouse.accepted = true } }
+    GridView {
+      id: grid
+      width: parent.width
+      height: parent.height - search.height - parent.spacing
+      model: root.matches
+      clip: true
+      cellWidth: 58
+      cellHeight: 58
+      reuseItems: true
+      boundsBehavior: Flickable.StopAtBounds
 
-    Column {
-      anchors.fill: parent
-      anchors.margins: 14
-      spacing: 10
+      delegate: Rectangle {
+        required property int index
+        required property var modelData
+        width: grid.cellWidth
+        height: grid.cellHeight
+        radius: 5
+        color: GridView.isCurrentItem ? Theme.base02 : "transparent"
 
-      TextInput {
-        id: search
-        width: parent.width
-        height: 38
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 16
-        leftPadding: 10
-        verticalAlignment: TextInput.AlignVCenter
-        onTextChanged: root.rebuild()
-        Keys.onEscapePressed: root.hide()
-        Keys.onLeftPressed: grid.currentIndex = Math.max(0, grid.currentIndex - 1)
-        Keys.onRightPressed: grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 1)
-        Keys.onUpPressed: function(event) { root.moveSelection(-1, Boolean(event.modifiers & Qt.ShiftModifier)) }
-        Keys.onDownPressed: function(event) { root.moveSelection(1, Boolean(event.modifiers & Qt.ShiftModifier)) }
-        Keys.onReturnPressed: root.copy(grid.currentIndex)
-        Rectangle { anchors.fill: parent; z: -1; color: "#073642"; radius: 6 }
-      }
+        Text {
+          anchors.centerIn: parent
+          text: modelData.emoji
+          font.family: "Noto Color Emoji"
+          font.pixelSize: 28
+        }
 
-      GridView {
-        id: grid
-        width: parent.width
-        height: parent.height - search.height - parent.spacing
-        model: root.matches
-        clip: true
-        cellWidth: 58
-        cellHeight: 58
-        reuseItems: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        delegate: Rectangle {
-          required property int index
-          required property var modelData
-          width: grid.cellWidth
-          height: grid.cellHeight
-          radius: 5
-          color: GridView.isCurrentItem ? "#073642" : "transparent"
-
-          Text {
-            anchors.centerIn: parent
-            text: modelData.emoji
-            font.family: "Noto Color Emoji"
-            font.pixelSize: 28
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onEntered: grid.currentIndex = index
-            onClicked: root.copy(index)
-          }
+        MouseArea {
+          anchors.fill: parent
+          hoverEnabled: true
+          onEntered: grid.currentIndex = index
+          onClicked: root.copy(index)
         }
       }
     }

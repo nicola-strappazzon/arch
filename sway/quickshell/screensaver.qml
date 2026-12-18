@@ -36,18 +36,8 @@ Scope {
 
         Keys.onPressed: root.active = false
 
-        MouseArea {
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.BlankCursor
-          // The compositor may report the pointer as soon as the window maps:
-          // only a real movement of a few pixels dismisses the screensaver.
-          property point origin: Qt.point(-1, -1)
-          onPositionChanged: (mouse) => {
-            if (origin.x < 0) { origin = Qt.point(mouse.x, mouse.y); return }
-            if (Math.abs(mouse.x - origin.x) + Math.abs(mouse.y - origin.y) > 10)
-              root.active = false
-          }
+        MotionArea {
+          onMoved: root.active = false
           onPressed: root.active = false
         }
       }

@@ -1,9 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 
-PanelWindow {
+Overlay {
   id: root
   property bool opened: false
   property int activeTab: 0
@@ -15,11 +14,9 @@ PanelWindow {
   ]
 
   visible: opened
-  anchors { top: true; bottom: true; left: true; right: true }
-  color: "#99002b36"
-  exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  dialogWidth: 760
+  dialogHeight: 28 + header.height + 14 + (content.item ? content.item.implicitHeight : 0)
+  onDismissed: hide()
 
   function selectTab(index) {
     if (index < 0 || index >= tabs.length) return
@@ -49,91 +46,81 @@ PanelWindow {
     function activate(tab: string): void { root.toggleTab(tab) }
   }
 
+  Connections {
+    target: Actions
+    function onLauncher(tab) { root.toggleTab(tab) }
+  }
+
   // Super+Shift+E.
   IpcHandler {
     target: "power"
     function toggle(): void { root.toggleTab("session") }
   }
 
-  MouseArea { anchors.fill: parent; onClicked: root.hide() }
-
-  Rectangle {
-    id: dialog
-    width: Math.min(760, root.width - 40)
-    height: Math.min(28 + header.height + 14 + (content.item ? content.item.implicitHeight : 0), root.height - 80)
-    anchors.centerIn: parent
-    color: "#002b36"
-    border.color: "#268bd2"
-    border.width: 2
-    radius: 8
-
-    MouseArea { anchors.fill: parent; onClicked: function(mouse) { mouse.accepted = true } }
-
-    FocusScope {
-      anchors.fill: parent
-      anchors.margins: 14
-      focus: true
-      Keys.onEscapePressed: root.hide()
-      Keys.onPressed: function(event) {
-        if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && (event.modifiers & Qt.ControlModifier)) {
-          var step = event.modifiers & Qt.ShiftModifier ? -1 : 1
-          root.selectTab((root.activeTab + step + root.tabs.length) % root.tabs.length)
-          event.accepted = true
-        }
+  FocusScope {
+    anchors.fill: parent
+    anchors.margins: 14
+    focus: true
+    Keys.onEscapePressed: root.hide()
+    Keys.onPressed: function(event) {
+      if ((event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && (event.modifiers & Qt.ControlModifier)) {
+        var step = event.modifiers & Qt.ShiftModifier ? -1 : 1
+        root.selectTab((root.activeTab + step + root.tabs.length) % root.tabs.length)
+        event.accepted = true
       }
+    }
 
-      Item {
-        id: header
-        anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
+    Item {
+      id: header
+      anchors { left: parent.left; right: parent.right; top: parent.top }
+      height: 34
 
-        Row {
-          anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-          spacing: 8
+      Row {
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+        spacing: 8
 
-          Repeater {
-            model: root.tabs
-            delegate: Rectangle {
-              required property int index
-              required property var modelData
-              width: tabLabel.implicitWidth + 24
-              height: header.height
-              radius: 5
-              color: root.activeTab === index ? "#073642" : "transparent"
+        Repeater {
+          model: root.tabs
+          delegate: Rectangle {
+            required property int index
+            required property var modelData
+            width: tabLabel.implicitWidth + 24
+            height: header.height
+            radius: 5
+            color: root.activeTab === index ? Theme.base02 : "transparent"
 
-              Text {
-                id: tabLabel
-                anchors.centerIn: parent
-                text: modelData.label
-                color: root.activeTab === index ? "#268bd2" : "#839496"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 14
-              }
-
-              Rectangle {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 }
-                height: 2
-                visible: root.activeTab === index
-                color: "#268bd2"
-              }
-
-              MouseArea { anchors.fill: parent; onClicked: root.selectTab(index) }
+            Text {
+              id: tabLabel
+              anchors.centerIn: parent
+              text: modelData.label
+              color: root.activeTab === index ? Theme.blue : Theme.base0
+              font.family: Theme.font
+              font.pixelSize: 14
             }
+
+            Rectangle {
+              anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 }
+              height: 2
+              visible: root.activeTab === index
+              color: Theme.blue
+            }
+
+            MouseArea { anchors.fill: parent; onClicked: root.selectTab(index) }
           }
         }
       }
+    }
 
-      Loader {
-        id: content
-        anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 14; bottom: parent.bottom }
-        source: root.tabs[root.activeTab].source
-        onLoaded: if (root.opened) item.activate()
-      }
+    Loader {
+      id: content
+      anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 14; bottom: parent.bottom }
+      source: root.tabs[root.activeTab].source
+      onLoaded: if (root.opened) item.activate()
+    }
 
-      Connections {
-        target: content.item
-        function onDismissed() { root.hide() }
-      }
+    Connections {
+      target: content.item
+      function onDismissed() { root.hide() }
     }
   }
 }

@@ -267,13 +267,18 @@ function configure_quickshell() {
     Help.qml
     emoji-picker.qml
     LevelTooltip.qml
-    network.qml
+    NetworkPopover.qml
     calendar.qml
     polkit.qml
     Update.qml
     Updater.qml
+    Actions.qml
+    Theme.qml
+    Overlay.qml
+    Popover.qml
     screensaver.qml
     MatrixRain.qml
+    MotionArea.qml
     lock.qml
   )
   local calculator=(

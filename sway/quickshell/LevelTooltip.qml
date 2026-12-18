@@ -1,8 +1,7 @@
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
 
-PanelWindow {
+Popover {
   id: root
   property string title: ""
   property real value: 0
@@ -28,14 +27,9 @@ PanelWindow {
   }
 
   visible: opened
-  anchors { top: true; right: true }
-  margins { top: 37; right: 5 }
   implicitWidth: 250
   implicitHeight: content.implicitHeight + 32
-  color: "transparent"
-  exclusionMode: ExclusionMode.Ignore
-  WlrLayershell.layer: WlrLayer.Overlay
-  mask: Region { item: root.pinned ? frame : null }
+  mask: Region { item: root.pinned ? root.frame : null }
 
   function show() {
     if (!opened) percentageAnimation.complete()
@@ -56,133 +50,124 @@ PanelWindow {
     onTriggered: if (!root.pinned) root.opened = false
   }
 
-  Rectangle {
-    id: frame
-    anchors.fill: parent
-    color: "#002b36"
-    border.color: "#268bd2"
-    border.width: 2
-    radius: 8
+  Column {
+    id: content
+    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+    spacing: 10
 
-    Column {
-      id: content
-      anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-      spacing: 10
+    Item {
+      width: parent.width
+      height: heading.implicitHeight
 
-      Item {
-        width: parent.width
-        height: heading.implicitHeight
-
-        Text {
-          id: heading
-          text: root.title
-          color: "#839496"
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 14
-        }
-
-        Text {
-          anchors.right: parent.right
-          text: Math.round(root.percentage) + "%"
-          color: root.muted ? "#dc322f" : "#268bd2"
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 14
-        }
+      Text {
+        id: heading
+        text: root.title
+        color: Theme.base0
+        font.family: Theme.font
+        font.pixelSize: 14
       }
 
+      Text {
+        anchors.right: parent.right
+        text: Math.round(root.percentage) + "%"
+        color: root.muted ? Theme.red : Theme.blue
+        font.family: Theme.font
+        font.pixelSize: 14
+      }
+    }
+
+    Rectangle {
+      width: parent.width
+      height: 6
+      radius: 3
+      color: Theme.base02
+
       Rectangle {
-        width: parent.width
-        height: 6
+        width: parent.width * root.displayedPercentage / 100
+        height: parent.height
         radius: 3
-        color: "#073642"
-
-        Rectangle {
-          width: parent.width * root.displayedPercentage / 100
-          height: parent.height
-          radius: 3
-          color: root.muted ? "#586e75" : "#268bd2"
-        }
+        color: root.muted ? Theme.base01 : Theme.blue
       }
+    }
 
-      Text {
-        visible: text.length > 0
-        width: parent.width
-        text: root.detail
-        wrapMode: Text.Wrap
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 12
-      }
+    Text {
+      visible: text.length > 0
+      width: parent.width
+      text: root.detail
+      wrapMode: Text.Wrap
+      color: Theme.base0
+      font.family: Theme.font
+      font.pixelSize: 12
+    }
 
-      Text {
-        visible: text.length > 0
-        width: parent.width
-        text: root.note
-        wrapMode: Text.Wrap
-        color: "#586e75"
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 12
-      }
+    Text {
+      visible: text.length > 0
+      width: parent.width
+      text: root.note
+      wrapMode: Text.Wrap
+      color: Theme.base01
+      font.family: Theme.font
+      font.pixelSize: 12
+    }
 
-      Rectangle {
-        visible: root.showProfiles
-        width: parent.width
-        height: 46
-        radius: 6
-        color: "#073642"
+    Rectangle {
+      visible: root.showProfiles
+      width: parent.width
+      height: 46
+      radius: 6
+      color: Theme.base02
 
-        Row {
-          id: profileRow
-          anchors.fill: parent
-          anchors.margins: 3
-          spacing: 3
+      Row {
+        id: profileRow
+        anchors.fill: parent
+        anchors.margins: 3
+        spacing: 3
 
-          Repeater {
-            model: [
-              { "name": "power-saver", "icon": "󰾆", "label": "Saver" },
-              { "name": "balanced", "icon": "󰾅", "label": "Balanced" },
-              { "name": "performance", "icon": "󰓅", "label": "Performance" }
-            ]
+        Repeater {
+          model: [
+            { "name": "power-saver", "icon": "󰾆", "label": "Saver" },
+            { "name": "balanced", "icon": "󰾅", "label": "Balanced" },
+            { "name": "performance", "icon": "󰓅", "label": "Performance" }
+          ]
 
-            delegate: Rectangle {
-              required property var modelData
-              readonly property bool active: root.profile === modelData.name
-              readonly property bool available: root.profiles.length === 0 || root.profiles.indexOf(modelData.name) >= 0
-              width: (profileRow.width - profileRow.spacing * 2) / 3
-              height: profileRow.height
-              radius: 4
-              color: active ? "#268bd2" : segmentMouse.containsMouse ? "#105a6b" : "#0b4552"
-              opacity: available ? 1 : 0.35
+          delegate: Rectangle {
+            required property var modelData
+            readonly property bool active: root.profile === modelData.name
+            readonly property bool available: root.profiles.indexOf(modelData.name) >= 0
+            width: (profileRow.width - profileRow.spacing * 2) / 3
+            height: profileRow.height
+            radius: 4
+            color: active ? Theme.blue : segmentMouse.containsMouse ? "#105a6b" : "#0b4552"
+            opacity: available ? 1 : 0.35
 
-              Column {
-                anchors.centerIn: parent
-                spacing: 2
+            Column {
+              anchors.centerIn: parent
+              spacing: 2
 
-                Text {
-                  anchors.horizontalCenter: parent.horizontalCenter
-                  text: modelData.icon
-                  color: active ? "#002b36" : "#839496"
-                  font.family: "JetBrainsMono Nerd Font"
-                  font.pixelSize: 15
-                }
-
-                Text {
-                  anchors.horizontalCenter: parent.horizontalCenter
-                  text: modelData.label
-                  color: active ? "#002b36" : "#839496"
-                  font.family: "JetBrainsMono Nerd Font"
-                  font.pixelSize: 10
-                }
+              Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: modelData.icon
+                color: active ? Theme.base03 : Theme.base0
+                font.family: Theme.font
+                font.pixelSize: 15
               }
 
-              MouseArea {
-                id: segmentMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                enabled: available && !active
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.profileSelected(modelData.name)
+              Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: modelData.label
+                color: active ? Theme.base03 : Theme.base0
+                font.family: Theme.font
+                font.pixelSize: 10
               }
+            }
+
+            MouseArea {
+              id: segmentMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              enabled: available && !active
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.profileSelected(modelData.name)
             }
           }
         }

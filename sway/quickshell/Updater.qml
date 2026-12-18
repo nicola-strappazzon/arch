@@ -48,7 +48,7 @@ Singleton {
     phase = ""
     done = 0
     steps = 0
-    if (!truncator.running) truncator.running = true
+    truncator.running = true
   }
 
   // It also runs first of all, before following the log starts: the tab

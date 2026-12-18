@@ -68,7 +68,7 @@ Item {
       required property var modelData
       width: list.width
       height: Math.max(34, keyLabel.implicitHeight + 12, description.implicitHeight + 12)
-      color: ListView.isCurrentItem ? "#073642" : "transparent"
+      color: ListView.isCurrentItem ? Theme.base02 : "transparent"
       radius: 4
 
       Text {
@@ -77,8 +77,8 @@ Item {
         width: Math.floor(parent.width * 0.44) - 20
         text: modelData.key
         wrapMode: Text.Wrap
-        color: "#268bd2"
-        font.family: "JetBrainsMono Nerd Font"
+        color: Theme.blue
+        font.family: Theme.font
         font.pixelSize: 13
       }
 
@@ -87,8 +87,8 @@ Item {
         anchors { left: parent.left; leftMargin: Math.floor(parent.width * 0.44); right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
         text: modelData.description
         wrapMode: Text.Wrap
-        color: "#839496"
-        font.family: "JetBrainsMono Nerd Font"
+        color: Theme.base0
+        font.family: Theme.font
         font.pixelSize: 13
       }
 

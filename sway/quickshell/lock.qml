@@ -58,16 +58,8 @@ ShellRoot {
 
       MatrixRain { anchors.fill: parent }
 
-      MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.BlankCursor
-        // A pointer that only enters the surface is not a movement.
-        property point origin: Qt.point(-1, -1)
-        onPositionChanged: (mouse) => {
-          if (origin.x < 0) { origin = Qt.point(mouse.x, mouse.y); return }
-          if (Math.abs(mouse.x - origin.x) + Math.abs(mouse.y - origin.y) > 10) root.wake()
-        }
+      MotionArea {
+        onMoved: root.wake()
         onPressed: { root.wake(); input.forceActiveFocus() }
       }
 
@@ -177,7 +169,7 @@ ShellRoot {
         opacity: ring.opacity
         text: root.message
         color: "#ff3b3b"
-        font.family: "JetBrainsMono Nerd Font"
+        font.family: Theme.font
         font.pixelSize: 12
       }
     }

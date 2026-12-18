@@ -37,8 +37,8 @@ Item {
     id: header
     anchors { left: parent.left; right: parent.right; top: parent.top }
     text: root.status()
-    color: Updater.exitCode > 0 ? "#dc322f" : "#93a1a1"
-    font.family: "JetBrainsMono Nerd Font"
+    color: Updater.exitCode > 0 ? Theme.red : Theme.base1
+    font.family: Theme.font
     font.pixelSize: 15
     elide: Text.ElideRight
   }
@@ -51,14 +51,14 @@ Item {
     anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 10 }
     height: 4
     radius: 2
-    color: "#073642"
+    color: Theme.base02
 
     Rectangle {
       visible: Updater.running
       readonly property bool counted: Updater.countable && Updater.steps > 0
       height: parent.height
       radius: parent.radius
-      color: "#268bd2"
+      color: Theme.blue
       width: counted ? parent.width * Updater.done / Updater.steps : parent.width * 0.2
       x: counted ? 0 : bar.pulse * (parent.width - width)
       Behavior on width { NumberAnimation { duration: 200 } }
@@ -76,7 +76,7 @@ Item {
   Rectangle {
     id: terminal
     anchors { left: parent.left; right: parent.right; top: bar.bottom; topMargin: 10; bottom: button.top; bottomMargin: 12 }
-    color: "#00212b"
+    color: Theme.terminal
     radius: 5
 
     Flickable {
@@ -99,10 +99,10 @@ Item {
         selectByMouse: true
         wrapMode: TextEdit.WrapAnywhere
         text: Updater.log
-        color: "#839496"
-        selectionColor: "#268bd2"
-        selectedTextColor: "#002b36"
-        font.family: "JetBrainsMono Nerd Font"
+        color: Theme.base0
+        selectionColor: Theme.blue
+        selectedTextColor: Theme.base03
+        font.family: Theme.font
         font.pixelSize: 12
       }
     }
@@ -111,8 +111,8 @@ Item {
       anchors.centerIn: parent
       visible: Updater.log.length === 0
       text: "The update log will show here."
-      color: "#586e75"
-      font.family: "JetBrainsMono Nerd Font"
+      color: Theme.base01
+      font.family: Theme.font
       font.pixelSize: 12
     }
   }
@@ -125,8 +125,8 @@ Item {
     radius: 5
     // Only when there is something to update; a failed update can be run again.
     readonly property bool available: !root.busy && Updater.checked && Updater.total > 0
-    color: !available ? "#073642" : (activeFocus || buttonArea.containsMouse ? "#268bd2" : "#073642")
-    border.color: available ? "#268bd2" : "#073642"
+    color: !available ? Theme.base02 : (activeFocus || buttonArea.containsMouse ? Theme.blue : Theme.base02)
+    border.color: available ? Theme.blue : Theme.base02
     border.width: 1
 
     Keys.onReturnPressed: if (available) Updater.update()
@@ -136,8 +136,8 @@ Item {
       id: buttonLabel
       anchors.centerIn: parent
       text: Updater.running ? "Updating…" : "Update"
-      color: !button.available ? "#586e75" : (button.activeFocus || buttonArea.containsMouse ? "#002b36" : "#268bd2")
-      font.family: "JetBrainsMono Nerd Font"
+      color: !button.available ? Theme.base01 : (button.activeFocus || buttonArea.containsMouse ? Theme.base03 : Theme.blue)
+      font.family: Theme.font
       font.pixelSize: 14
     }
 

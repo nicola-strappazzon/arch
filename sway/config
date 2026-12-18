@@ -21,8 +21,8 @@ set $menu qs ipc call launcher activate applications
 seat * hide_cursor 60000
 
 exec swayidle -w \
-  timeout 60 'quickshell ipc call screensaver start' \
-  resume 'quickshell ipc call screensaver stop' \
+  timeout 60 'qs ipc call screensaver start' \
+  resume 'qs ipc call screensaver stop' \
   timeout 300 '~/.config/sway/scripts/lock.sh' \
   timeout 600 'swaymsg "output * power off"' \
   resume 'swaymsg "output * power on"' \

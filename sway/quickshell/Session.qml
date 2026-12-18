@@ -12,7 +12,7 @@ Item {
     { "label": "Hibernate",  "key": "h", "icon": "󰋊", "command": ["systemctl", "hibernate"] },
     { "label": "Log out",    "key": "o", "icon": "󰍃", "command": ["swaymsg", "exit"] },
     { "label": "Restart",    "key": "r", "icon": "󰜉", "command": ["systemctl", "reboot"] },
-    { "label": "Shut down",  "key": "d", "icon": "󰐥", "command": ["systemctl", "poweroff"] }
+    { "label": "Shut down",  "key": "d", "icon": "󰐥", "command": ["systemctl", "poweroff"], "danger": true }
   ]
 
   function activate() {
@@ -79,7 +79,7 @@ Item {
       width: (actionsView.width - actionsView.spacing * (root.actions.length - 1)) / root.actions.length
       height: actionsView.height
       radius: 5
-      color: ListView.isCurrentItem ? "#073642" : "transparent"
+      color: ListView.isCurrentItem ? Theme.base02 : "transparent"
 
       Column {
         anchors.centerIn: parent
@@ -87,16 +87,16 @@ Item {
         Text {
           anchors.horizontalCenter: parent.horizontalCenter
           text: modelData.icon
-          color: modelData.label === "Shut down" ? "#dc322f" : "#839496"
-          font.family: "JetBrainsMono Nerd Font"
+          color: modelData.danger ? Theme.red : Theme.base0
+          font.family: Theme.font
           font.pixelSize: 32
         }
         Text {
           anchors.horizontalCenter: parent.horizontalCenter
           text: root.shortcutLabel(modelData)
           textFormat: Text.RichText
-          color: "#839496"
-          font.family: "JetBrainsMono Nerd Font"
+          color: Theme.base0
+          font.family: Theme.font
           font.pixelSize: 18
         }
       }

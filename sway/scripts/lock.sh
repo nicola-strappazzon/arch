@@ -10,7 +10,7 @@ config="$HOME/.config/quickshell/lock.qml"
 quickshell --no-duplicate --daemonize --path "$config" > /dev/null 2>&1 || true
 
 for _ in $(seq 100); do
-  if [ "$(quickshell ipc --path "$config" call lock secure 2> /dev/null)" = "true" ]; then
+  if [ "$(qs ipc --path "$config" call lock secure 2> /dev/null)" = "true" ]; then
     exit 0
   fi
   sleep 0.1
