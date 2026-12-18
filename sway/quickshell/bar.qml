@@ -463,16 +463,6 @@ Item {
             onClicked: panel.togglePopup("battery")
           }
         }
-
-        Text {
-          text: "⏻"
-          color: "#dc322f"
-          font.pixelSize: 18
-          MouseArea {
-            anchors.fill: parent
-            onClicked: Quickshell.execDetached(["qs", "ipc", "call", "power", "toggle"])
-          }
-        }
       }
     }
   }

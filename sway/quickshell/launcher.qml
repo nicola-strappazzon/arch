@@ -49,7 +49,7 @@ PanelWindow {
     function activate(tab: string): void { root.toggleTab(tab) }
   }
 
-  // Super+Shift+E and the power button in the bar.
+  // Super+Shift+E.
   IpcHandler {
     target: "power"
     function toggle(): void { root.toggleTab("session") }
