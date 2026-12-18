@@ -2,6 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.I3
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 Item {
   id: root
@@ -30,15 +33,14 @@ Item {
     return time + (batteryState === "Charging" ? " until full" : " remaining")
   }
 
-  Process {
-    id: workspaceProbe
-    command: ["bash", "-c", "swaymsg -t get_workspaces -r | jq -r '.[] | select(.focused).num'"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var value = parseInt(String(line).trim())
-        if (!isNaN(value)) root.focusedWorkspace = value
-      }
-    }
+  // Sway's own events, through its i3-compatible IPC: no polling.
+  function readWorkspace() {
+    if (I3.focusedWorkspace) focusedWorkspace = I3.focusedWorkspace.number
+  }
+
+  Connections {
+    target: I3
+    function onFocusedWorkspaceChanged() { root.readWorkspace() }
   }
 
   Process {
@@ -53,34 +55,49 @@ Item {
     }
   }
 
-  Process {
-    id: volumeProbe
-    command: ["bash", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{ printf \"%d%%\\t%s\\n\", $2 * 100, /MUTED/ ? \"muted\" : \"active\" }'"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var parts = String(line).trim().split("\t")
-        var initialized = root.volumeStatus.length > 0
-        var changed = root.volumeStatus !== (parts[0] || "") || root.volumeMuted !== (parts[1] === "muted")
-        root.volumeStatus = parts[0] || ""
-        root.volumeMuted = parts[1] === "muted"
-        if (initialized && changed) root.audioLevelChanged("volume")
-      }
+  // PipeWire's default sink and source, followed as they change.
+  readonly property var audioSink: Pipewire.defaultAudioSink
+  readonly property var audioSource: Pipewire.defaultAudioSource
+  PwObjectTracker { objects: [root.audioSink, root.audioSource] }
+
+  // Show the level popup on a change, not when first read.
+  function readAudio(kind) {
+    var node = kind === "volume" ? audioSink : audioSource
+    var ready = node && node.ready && node.audio
+    var status = ready ? Math.round(node.audio.volume * 100) + "%" : ""
+    var muted = ready ? node.audio.muted : false
+    if (kind === "volume") {
+      var changed = volumeStatus.length > 0 && status.length > 0 && (status !== volumeStatus || muted !== volumeMuted)
+      volumeStatus = status
+      volumeMuted = muted
+    } else {
+      changed = microphoneStatus.length > 0 && status.length > 0 && (status !== microphoneStatus || muted !== microphoneMuted)
+      microphoneStatus = status
+      microphoneMuted = muted
     }
+    if (changed) audioLevelChanged(kind)
   }
 
-  Process {
-    id: microphoneProbe
-    command: ["bash", "-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | awk '{ printf \"%d%%\\t%s\\n\", $2 * 100, /MUTED/ ? \"muted\" : \"active\" }'"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var parts = String(line).trim().split("\t")
-        var initialized = root.microphoneStatus.length > 0
-        var changed = root.microphoneStatus !== (parts[0] || "") || root.microphoneMuted !== (parts[1] === "muted")
-        root.microphoneStatus = parts[0] || ""
-        root.microphoneMuted = parts[1] === "muted"
-        if (initialized && changed) root.audioLevelChanged("microphone")
-      }
-    }
+  onAudioSinkChanged: readAudio("volume")
+  onAudioSourceChanged: readAudio("microphone")
+
+  Connections {
+    target: root.audioSink
+    function onReadyChanged() { root.readAudio("volume") }
+  }
+  Connections {
+    target: root.audioSink ? root.audioSink.audio : null
+    function onVolumesChanged() { root.readAudio("volume") }
+    function onMutedChanged() { root.readAudio("volume") }
+  }
+  Connections {
+    target: root.audioSource
+    function onReadyChanged() { root.readAudio("microphone") }
+  }
+  Connections {
+    target: root.audioSource ? root.audioSource.audio : null
+    function onVolumesChanged() { root.readAudio("microphone") }
+    function onMutedChanged() { root.readAudio("microphone") }
   }
 
   Process {
@@ -143,12 +160,26 @@ Item {
     profileSetter.running = true
   }
 
-  Timer {
-    interval: 100
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: if (!workspaceProbe.running) workspaceProbe.running = true
+  // The battery is read again whenever UPower reports a change: plugging
+  // in or out at once, the charge and the time left as UPower refreshes
+  // them. battery.sh stays the source of the numbers (the firmware's
+  // percentage, see there).
+  Connections {
+    target: UPower
+    function onOnBatteryChanged() { root.refreshBattery() }
+  }
+  Connections {
+    target: UPower.displayDevice
+    function onStateChanged() { root.refreshBattery() }
+    function onPercentageChanged() { root.refreshBattery() }
+    function onTimeToEmptyChanged() { root.refreshBattery() }
+    function onTimeToFullChanged() { root.refreshBattery() }
+  }
+
+  Component.onCompleted: {
+    readWorkspace()
+    readAudio("volume")
+    readAudio("microphone")
   }
 
   Timer {
@@ -156,21 +187,19 @@ Item {
     running: true
     repeat: true
     triggeredOnStart: true
-    onTriggered: {
-      if (!networkProbe.running) networkProbe.running = true
-      if (!batteryProbe.running) batteryProbe.running = true
-      if (!profileProbe.running) profileProbe.running = true
-    }
+    onTriggered: if (!networkProbe.running) networkProbe.running = true
   }
 
+  // A fallback for the battery, and the power profile, which changes from
+  // the bar itself almost always.
   Timer {
-    interval: 100
+    interval: 60000
     running: true
     repeat: true
     triggeredOnStart: true
     onTriggered: {
-      if (!volumeProbe.running) volumeProbe.running = true
-      if (!microphoneProbe.running) microphoneProbe.running = true
+      root.refreshBattery()
+      if (!profileProbe.running) profileProbe.running = true
     }
   }
 
@@ -248,7 +277,7 @@ Item {
       LevelTooltip {
         id: levelTooltip
         screen: panel.screen
-        title: panel.tooltipKind === "brightness" ? "Brightness" : panel.tooltipKind === "volume" ? "Volume" : panel.tooltipKind === "microphone" ? "Microphone" : "Battery"
+        title: panel.tooltipKind === "brightness" ? "Brightness" : panel.tooltipKind === "volume" ? "Volume" : panel.tooltipKind === "microphone" ? "Microphone" : root.batteryState === "Charging" ? "Charging" : "Battery"
         value: panel.tooltipKind === "brightness" ? root.brightnessValue : parseInt(panel.tooltipKind === "volume" ? root.volumeStatus : panel.tooltipKind === "microphone" ? root.microphoneStatus : root.batteryStatus) || 0
         hideDelay: panel.tooltipKind === "brightness" ? 1000 : 1800
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
