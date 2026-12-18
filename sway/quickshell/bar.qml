@@ -429,14 +429,54 @@ Item {
           }
         }
 
-        Text {
+        // Drawn rather than a Nerd Font glyph: at this size the glyphs'
+        // outline is too thin to tell 30% from full.
+        Item {
           id: batteryIcon
           visible: root.batteryStatus.length > 0
-          text: "󰁹"
-          color: "#839496"
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 14
+          readonly property real level: Math.max(0, Math.min(100, parseInt(root.batteryStatus) || 0)) / 100
+          readonly property color tint: root.batteryState === "Charging" ? "#859900"
+                                       : root.batteryState === "Discharging" && level <= 0.15 ? "#dc322f"
+                                       : "#839496"
+          // Same footprint as the other icons' glyphs.
+          width: sizer.implicitWidth
+          height: sizer.implicitHeight
           transform: Translate { y: 4 }
+
+          Text {
+            id: sizer
+            text: "󰁹"
+            color: "transparent"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 14
+          }
+
+          Rectangle {
+            id: cap
+            anchors { horizontalCenter: body.horizontalCenter; bottom: body.top }
+            width: 4
+            height: 2
+            color: batteryIcon.tint
+          }
+
+          Rectangle {
+            id: body
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: 1
+            width: 8
+            height: 12
+            radius: 1.5
+            color: "transparent"
+            border.color: batteryIcon.tint
+            border.width: 1.5
+
+            Rectangle {
+              anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 2.5 }
+              height: (parent.height - 5) * batteryIcon.level
+              color: batteryIcon.tint
+            }
+          }
+
           MouseArea {
             anchors.fill: parent
             anchors.margins: -6
