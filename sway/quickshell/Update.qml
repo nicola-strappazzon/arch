@@ -10,6 +10,9 @@ Item {
   readonly property bool busy: Updater.running || Updater.checking
 
   function activate() {
+    // A finished update's log is not kept: the tab starts clean when no
+    // update is running. The whole log stays in $XDG_RUNTIME_DIR/update-os.log.
+    Updater.reset()
     Updater.check()
     Qt.callLater(function() { button.forceActiveFocus() })
   }
@@ -41,16 +44,17 @@ Item {
   }
 
   // Thin bar under the message: packages done while downloading and
-  // installing, a pulse for steps that cannot be counted.
+  // installing, a pulse for steps that cannot be counted, and an empty
+  // track when no update is running.
   Rectangle {
     id: bar
     anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 10 }
     height: 4
     radius: 2
     color: "#073642"
-    visible: Updater.running
 
     Rectangle {
+      visible: Updater.running
       readonly property bool counted: Updater.countable && Updater.steps > 0
       height: parent.height
       radius: parent.radius
@@ -62,7 +66,7 @@ Item {
 
     property real pulse: 0
     SequentialAnimation on pulse {
-      running: bar.visible
+      running: Updater.running
       loops: Animation.Infinite
       NumberAnimation { from: 0; to: 1; duration: 1200; easing.type: Easing.InOutSine }
       NumberAnimation { from: 1; to: 0; duration: 1200; easing.type: Easing.InOutSine }
@@ -96,6 +100,8 @@ Item {
         wrapMode: TextEdit.WrapAnywhere
         text: Updater.log
         color: "#839496"
+        selectionColor: "#268bd2"
+        selectedTextColor: "#002b36"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 12
       }
@@ -117,7 +123,8 @@ Item {
     width: buttonLabel.implicitWidth + 40
     height: 36
     radius: 5
-    readonly property bool available: !root.busy
+    // Only when there is something to update; a failed update can be run again.
+    readonly property bool available: !root.busy && Updater.checked && Updater.total > 0
     color: !available ? "#073642" : (activeFocus || buttonArea.containsMouse ? "#268bd2" : "#073642")
     border.color: available ? "#268bd2" : "#073642"
     border.width: 1

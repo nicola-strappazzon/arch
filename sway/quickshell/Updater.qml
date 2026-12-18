@@ -32,8 +32,32 @@ Singleton {
   property int steps: 0
   readonly property bool countable: phase === "Downloading" || phase === "Installing"
 
+  Component.onCompleted: truncator.running = true
+
   function check() {
     if (!running && !checking) checker.running = true
+  }
+
+  // Forget a finished update's log and result; nothing while one runs.
+  // The file goes too, or following it would bring the log back after a
+  // Quickshell restart: emptied only when no update holds the lock.
+  function reset() {
+    if (running || truncator.running) return
+    log = ""
+    exitCode = -1
+    phase = ""
+    done = 0
+    steps = 0
+    if (!truncator.running) truncator.running = true
+  }
+
+  // It also runs first of all, before following the log starts: the tab
+  // creates this singleton and resets it at once, so a finished update's log
+  // must be gone before it is replayed.
+  Process {
+    id: truncator
+    command: ["flock", "-n", root.runtime + "/update-os.lock", "truncate", "-s", "0", root.runtime + "/update-os.log"]
+    onExited: if (!follower.running) follower.running = true
   }
 
   function update() {
@@ -98,7 +122,7 @@ Singleton {
   // Replays the whole log, then follows it; -F survives the script
   // truncating it at the start of each update.
   Process {
-    running: true
+    id: follower
     command: ["tail", "-n", "+1", "-F", root.runtime + "/update-os.log"]
     stdout: SplitParser { onRead: function(line) { root.append(line) } }
   }
