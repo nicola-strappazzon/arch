@@ -279,6 +279,7 @@ function configure_quickshell() {
     network.qml
     calendar.qml
     polkit.qml
+    screensaver.qml
   )
   local calculator=(
     shell.qml

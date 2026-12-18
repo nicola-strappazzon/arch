@@ -14,9 +14,17 @@ set $term foot
 set $menu qs ipc call launcher activate applications
 
 ### Idle configuration
+# Hide the pointer after as long without mouse movement as the screensaver
+# timeout below, so it is gone when the screensaver starts. The screensaver
+# cannot hide it itself: any cursor or seat command counts as activity for
+# swayidle, which would close the screensaver again at once.
+seat * hide_cursor 60000
+
 exec swayidle -w \
-  timeout 120 '~/.config/sway/scripts/lock.sh' \
-  timeout 300 'swaymsg "output * power off"' \
+  timeout 60 'quickshell ipc call screensaver start' \
+  resume 'quickshell ipc call screensaver stop' \
+  timeout 300 '~/.config/sway/scripts/lock.sh' \
+  timeout 600 'swaymsg "output * power off"' \
   resume 'swaymsg "output * power on"' \
   before-sleep '~/.config/sway/scripts/lock.sh' \
   after-resume 'swaymsg "output * power on"'

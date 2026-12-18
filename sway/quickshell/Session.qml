@@ -1,12 +1,13 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Item {
   id: root
   implicitHeight: 110
   signal dismissed()
   readonly property var actions: [
-    { "label": "Lock",       "key": "l", "icon": "󰌾", "command": [Quickshell.env("HOME") + "/.config/sway/scripts/lock.sh"] },
+    { "label": "Lock",       "key": "l", "icon": "󰌾", "command": [Quickshell.env("HOME") + "/.config/sway/scripts/lock.sh"], "waitForExit": true },
     { "label": "Suspend",    "key": "s", "icon": "󰤄", "command": ["systemctl", "suspend"] },
     { "label": "Hibernate",  "key": "h", "icon": "󰋊", "command": ["systemctl", "hibernate"] },
     { "label": "Log out",    "key": "o", "icon": "󰍃", "command": ["swaymsg", "exit"] },
@@ -20,10 +21,22 @@ Item {
   }
 
   function run(index) {
-    if (index < 0 || index >= actions.length) return
-    var command = actions[index].command
+    if (index < 0 || index >= actions.length || waiter.running) return
+    var action = actions[index]
+    if (action.waitForExit) {
+      waiter.command = action.command
+      waiter.running = true
+      return
+    }
     root.dismissed()
-    Quickshell.execDetached(command)
+    Quickshell.execDetached(action.command)
+  }
+
+  // lock.sh returns only once the session is locked: keep the launcher up
+  // until then, so the desktop does not show between the two.
+  Process {
+    id: waiter
+    onExited: root.dismissed()
   }
 
   function shortcutIndex(text) {

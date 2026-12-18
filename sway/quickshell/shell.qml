@@ -13,4 +13,5 @@ ShellRoot {
   Loader { source: "emoji-picker.qml" }
   Loader { source: "calendar.qml" }
   Loader { source: "polkit.qml" }
+  Loader { source: "screensaver.qml" }
 }
