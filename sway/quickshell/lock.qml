@@ -52,7 +52,6 @@ ShellRoot {
   WlSessionLock {
     id: lock
     locked: true
-    onLockedChanged: if (!locked) Qt.callLater(Qt.quit)
 
     WlSessionLockSurface {
       color: "black"
@@ -197,7 +196,9 @@ ShellRoot {
     onCompleted: (result) => {
       root.password = ""
       if (result === PamResult.Success) {
+        // Setting locked does not emit lockedChanged, so quit from here.
         lock.locked = false
+        Qt.callLater(Qt.quit)
         return
       }
       root.failed = true
