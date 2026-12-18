@@ -47,9 +47,11 @@ PanelWindow {
     }
   }
 
+  // The details (addresses, DNS, signal) come from network.sh, read only
+  // while the popover is open: at once, then every 5 seconds.
   Timer {
     interval: 5000
-    running: true
+    running: root.opened
     repeat: true
     triggeredOnStart: true
     onTriggered: if (!infoProbe.running) infoProbe.running = true

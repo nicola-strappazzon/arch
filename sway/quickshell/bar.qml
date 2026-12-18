@@ -3,14 +3,40 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.I3
+import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 
 Item {
   id: root
   property int focusedWorkspace: 1
-  property string networkStatus: ""
-  property string networkType: "offline"
+  // The connection shown in the bar, from NetworkManager's own events: a
+  // wired one first, then wifi. Its name is the wifi network or the wired
+  // connection, else the interface.
+  readonly property var activeNetwork: {
+    var wired = null
+    var wifi = null
+    var devices = Networking.devices.values
+    for (var i = 0; i < devices.length; i++) {
+      var device = devices[i]
+      if (!device.connected) continue
+      if (device.type === DeviceType.Wired && !wired) wired = device
+      else if (device.type === DeviceType.Wifi && !wifi) wifi = device
+    }
+    var active = wired || wifi
+    if (!active) return { "type": "offline", "name": "Offline" }
+    var name = ""
+    if (active === wired) {
+      if (active.network) name = active.network.name
+    } else {
+      var networks = active.networks.values
+      for (var j = 0; j < networks.length; j++)
+        if (networks[j].connected) { name = networks[j].name; break }
+    }
+    return { "type": active === wired ? "ethernet" : "wifi", "name": name || active.name }
+  }
+  readonly property string networkStatus: activeNetwork.name
+  readonly property string networkType: activeNetwork.type
   property string volumeStatus: ""
   property bool volumeMuted: false
   property string microphoneStatus: ""
@@ -41,18 +67,6 @@ Item {
   Connections {
     target: I3
     function onFocusedWorkspaceChanged() { root.readWorkspace() }
-  }
-
-  Process {
-    id: networkProbe
-    command: ["bash", "-c", "nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null | awk -F: '$2 == \"connected\" && ($1 == \"wifi\" || $1 == \"ethernet\") { print $1 \"\\t\" $3; found=1; exit } END { if (!found) print \"offline\\tOffline\" }'"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var parts = String(line).trim().split("\t")
-        root.networkType = parts[0] || "offline"
-        root.networkStatus = parts.slice(1).join(" ") || "Offline"
-      }
-    }
   }
 
   // PipeWire's default sink and source, followed as they change.
@@ -180,14 +194,6 @@ Item {
     readWorkspace()
     readAudio("volume")
     readAudio("microphone")
-  }
-
-  Timer {
-    interval: 5000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: if (!networkProbe.running) networkProbe.running = true
   }
 
   // A fallback for the battery, and the power profile, which changes from
