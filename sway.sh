@@ -286,7 +286,6 @@ function configure_quickshell() {
   )
   local scripts=(
     network.sh
-    battery.sh
     quickshell.sh
     mic-mute.sh
     mako.sh

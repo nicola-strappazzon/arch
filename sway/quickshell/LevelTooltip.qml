@@ -8,6 +8,8 @@ PanelWindow {
   property real value: 0
   property bool muted: false
   property string detail: ""
+  // A second, quieter line under the detail (the battery's health).
+  property string note: ""
   // Opened by a click on the bar: stays until closed. Otherwise (volume keys,
   // brightness keys) it hides after hideDelay and lets clicks pass through.
   property bool pinned: false
@@ -108,6 +110,16 @@ PanelWindow {
         text: root.detail
         wrapMode: Text.Wrap
         color: "#839496"
+        font.family: "JetBrainsMono Nerd Font"
+        font.pixelSize: 12
+      }
+
+      Text {
+        visible: text.length > 0
+        width: parent.width
+        text: root.note
+        wrapMode: Text.Wrap
+        color: "#586e75"
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 12
       }

@@ -41,17 +41,45 @@ Item {
   property bool volumeMuted: false
   property string microphoneStatus: ""
   property bool microphoneMuted: false
-  property string batteryStatus: ""
-  property string batteryState: ""
-  property int batteryMinutes: -1
-  property string batteryProfile: ""
-  property var batteryProfiles: []
+  // The battery, from UPower's events. Its percentage is of the charge the
+  // battery holds today; the firmware's own (sysfs capacity) is of its
+  // design capacity, so a worn battery never reads 100% there.
+  readonly property var batteryDevice: UPower.displayDevice
+  readonly property bool batteryPresent: batteryDevice.ready && batteryDevice.isLaptopBattery
+  readonly property string batteryStatus: batteryPresent ? Math.round(batteryDevice.percentage * 100) + "%" : ""
+  readonly property string batteryState: {
+    switch (batteryDevice.state) {
+      case UPowerDeviceState.Charging: return "Charging"
+      case UPowerDeviceState.Discharging: return "Discharging"
+      case UPowerDeviceState.FullyCharged: return "Full"
+      case UPowerDeviceState.PendingCharge: return "Plugged"
+      default: return ""
+    }
+  }
+  readonly property int batteryMinutes: {
+    var seconds = batteryState === "Charging" ? batteryDevice.timeToFull
+                : batteryState === "Discharging" ? batteryDevice.timeToEmpty : 0
+    return seconds > 0 ? Math.round(seconds / 60) : -1
+  }
+  // Health is reported by the battery itself, not by the display device.
+  readonly property int batteryHealth: {
+    var devices = UPower.devices.values
+    for (var i = 0; i < devices.length; i++)
+      if (devices[i].isLaptopBattery && devices[i].healthSupported) return Math.round(devices[i].healthPercentage)
+    return -1
+  }
+
+  // power-profiles-daemon, through UPower's PowerProfiles.
+  readonly property var profileNames: ["power-saver", "balanced", "performance"]
+  readonly property string batteryProfile: profileNames[PowerProfiles.profile] || ""
+  readonly property var batteryProfiles: PowerProfiles.hasPerformanceProfile ? profileNames : profileNames.slice(0, 2)
   property real brightnessValue: 0
   signal audioLevelChanged(string kind)
   signal brightnessLevelChanged()
 
   function batteryDetail() {
     if (batteryState === "Full") return "Fully charged"
+    if (batteryState === "Plugged") return "Plugged in, not charging"
     if (batteryMinutes < 0)
       return batteryState === "Charging" ? "Charging · estimating time" : "Time remaining unavailable"
     var hours = Math.floor(batteryMinutes / 60)
@@ -114,99 +142,15 @@ Item {
     function onMutedChanged() { root.readAudio("microphone") }
   }
 
-  Process {
-    id: batteryProbe
-    command: [Quickshell.env("HOME") + "/.config/sway/scripts/battery.sh", "--details"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var parts = String(line).trim().split("\t")
-        root.batteryStatus = parts[0] || ""
-        root.batteryState = parts[1] || ""
-        root.batteryMinutes = parseInt(parts[2])
-      }
-    }
-  }
-
-  // Prints the active profile and the ones this machine offers (some have no
-  // "performance"), one per line: "current<TAB>balanced", "available<TAB>a b c".
-  Process {
-    id: profileProbe
-    command: ["bash", "-c", "command -v powerprofilesctl >/dev/null || exit 0; " +
-              "printf 'current\\t%s\\n' \"$(powerprofilesctl get)\"; " +
-              "printf 'available\\t%s\\n' \"$(powerprofilesctl list | sed -n 's/^[ *]*\\([a-z-]*\\):$/\\1/p' | tr '\\n' ' ')\""]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var parts = String(line).trim().split("\t")
-        // While a change is being applied, a poll started before it would undo the new value.
-        if (parts[0] === "current" && !profileSetter.running) root.batteryProfile = parts[1] || ""
-        else if (parts[0] === "available") root.batteryProfiles = (parts[1] || "").split(" ").filter(Boolean)
-      }
-    }
-  }
-
-  Process {
-    id: profileSetter
-    property string target: ""
-    command: ["powerprofilesctl", "set", target]
-    onRunningChanged: {
-      if (running) return
-      if (!profileProbe.running) profileProbe.running = true
-      root.refreshBattery()
-      batteryRefresh.restart()
-    }
-  }
-
-  // The discharge rate follows the new profile a moment later, so read again then.
-  Timer {
-    id: batteryRefresh
-    interval: 2000
-    onTriggered: root.refreshBattery()
-  }
-
-  function refreshBattery() {
-    if (!batteryProbe.running) batteryProbe.running = true
-  }
-
   function setBatteryProfile(name) {
-    if (profileSetter.running || name === batteryProfile) return
-    batteryProfile = name
-    profileSetter.target = name
-    profileSetter.running = true
-  }
-
-  // The battery is read again whenever UPower reports a change: plugging
-  // in or out at once, the charge and the time left as UPower refreshes
-  // them. battery.sh stays the source of the numbers (the firmware's
-  // percentage, see there).
-  Connections {
-    target: UPower
-    function onOnBatteryChanged() { root.refreshBattery() }
-  }
-  Connections {
-    target: UPower.displayDevice
-    function onStateChanged() { root.refreshBattery() }
-    function onPercentageChanged() { root.refreshBattery() }
-    function onTimeToEmptyChanged() { root.refreshBattery() }
-    function onTimeToFullChanged() { root.refreshBattery() }
+    var index = profileNames.indexOf(name)
+    if (index >= 0 && name !== batteryProfile) PowerProfiles.profile = index
   }
 
   Component.onCompleted: {
     readWorkspace()
     readAudio("volume")
     readAudio("microphone")
-  }
-
-  // A fallback for the battery, and the power profile, which changes from
-  // the bar itself almost always.
-  Timer {
-    interval: 60000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: {
-      root.refreshBattery()
-      if (!profileProbe.running) profileProbe.running = true
-    }
   }
 
   Process {
@@ -288,6 +232,7 @@ Item {
         hideDelay: panel.tooltipKind === "brightness" ? 1000 : 1800
         muted: panel.tooltipKind === "volume" ? root.volumeMuted : panel.tooltipKind === "microphone" ? root.microphoneMuted : false
         detail: panel.tooltipKind === "battery" ? root.batteryDetail() : muted ? "Muted" : ""
+        note: panel.tooltipKind === "battery" && root.batteryHealth >= 0 ? "Health " + root.batteryHealth + "%" : ""
         showProfiles: panel.tooltipKind === "battery" && root.batteryProfile.length > 0
         profile: root.batteryProfile
         profiles: root.batteryProfiles
